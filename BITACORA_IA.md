@@ -1,5 +1,13 @@
 # Bitácora IA
 
+## 2026-12-04 · Lab 1 · Harness de TaskFlow AI (hecho después del Lab 2, para cerrar el gap)
+
+Se armó el harness del agente: `CLAUDE.md` con tabla regla → verificación, `.claude/settings.json` (permisos deny/ask/allow), el hook `bloquear-push-main.sh`, la skill `/nueva-historia` y un mod propio: `detectar-vertical.sh` (hook `UserPromptSubmit`) + `statusline.sh`, que muestran en la línea de estado a qué vertical del marketplace (Manufactura, Agroindustria, Finanzas/Fiscal) se refiere la conversación.
+
+**Nota con/sin harness:** sin el hook `bloquear-push-main.sh`, un `git push origin main` solo generaba una confirmación (`ask` en `settings.json`) que se puede aceptar sin pensar; con el hook, el intento se bloquea con `exit 2` antes de llegar a Git, pase lo que pase con la confirmación. Mismo patrón con `.env*`: sin regla `deny`, Claude podía leer el archivo si se le pedía directamente; con la regla, se niega sin preguntar. El mod no es un guardarraíl (nunca bloquea), solo hace visible en qué parte del negocio está la conversación.
+
+`bash prueba-de-humo-s1.sh`: 13/13 OK. Pendiente de probar a mano dentro de Claude Code: negación de `.env.local`, bloqueo de push a `main`, aparición de `/nueva-historia` en el menú `/`, y el statusline mostrando la vertical detectada.
+
 ## 2026-12-04 · Lab 2 · Revisión adversarial del backlog
 
 Se pidió una crítica adversarial (criterio del subagente `revisor-adversarial` del kit) sobre dos historias del backlog, antes de la entrega.
