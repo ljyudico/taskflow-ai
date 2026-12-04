@@ -2,7 +2,7 @@
 
 > Versión 1.0 · 2026-12-04 · Basado en `docs/PRD.md`
 
-IDs fijos del curso: H-01 a H-09. H-10 a H-12 son propias del rubro (pendientes, se completan en el reto individual). H-13 está reservado para la sesión 15 — no se usa.
+IDs fijos del curso: H-01 a H-09. H-10 a H-12 son propias del rubro. H-13 está reservado para la sesión 15 — no se usa.
 
 ---
 
@@ -122,6 +122,9 @@ IDs fijos del curso: H-01 a H-09. H-10 a H-12 son propias del rubro (pendientes,
 - **C2** · Given un expediente completo y válido, When se valida, Then el agente lo marca como apto para exportación.
 - **C3 (error)** · Given un expediente con un certificado fitosanitario vencido, When se valida, Then el sistema lo marca como no apto, explica el motivo (certificado vencido) y bloquea su aprobación automática.
 
-### H-12 · <pendiente — opcional, Finanzas/Fiscal>
+### H-12 · Detección de anomalías en conciliación fiscal (Finanzas/Fiscal)
+**Prioridad:** media · **Dependencias:** H-06
 
-No requerida por el lab (el reto pide solo H-10 y H-11); queda abierta para cuando el backlog necesite una tercera historia propia del rubro.
+- **C1** · Given un lote de movimientos a conciliar (banco, SAT, libro contable), When el agente lo analiza, Then señala cada movimiento anómalo (descuadre, duplicado, fuera de patrón) con la regla o umbral que lo marcó como anómalo.
+- **C2** · Given un lote sin anomalías, When el agente lo analiza, Then confirma la conciliación como correcta y no genera alertas falsas.
+- **C3 (error)** · Given un movimiento marcado como anómalo por error (falso positivo reportado por el analista), When se descarta la alerta, Then el sistema registra la corrección y no debe repetirla para el mismo patrón en la siguiente conciliación.
