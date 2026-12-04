@@ -1,0 +1,14 @@
+# Configuración mínima de Supabase local para TaskFlow AI.
+# `supabase start` completa el resto con los valores por defecto de la CLI.
+project_id = "taskflow-ai"
+
+[db]
+major_version = 17
+
+[db.seed]
+enabled = true
+sql_paths = ["./seed.sql"]
+
+[auth]
+site_url = "http://localhost:3000"
+additional_redirect_urls = ["http://localhost:3000/auth/callback"]
