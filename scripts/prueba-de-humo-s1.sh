@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # prueba-de-humo-s1.sh · comprueba por archivos lo que se puede automatizar del Lab 1.
-# Corre desde la raíz de taskflow-ai:  bash prueba-de-humo-s1.sh
+# Corre desde la raíz de taskflow-ai:  bash scripts/prueba-de-humo-s1.sh
 # Lo que NO se automatiza (se prueba en Claude Code) está al final.
 ok=0; mal=0
 bien() { printf '  [OK]    %s\n' "$1"; ok=$((ok+1)); }
