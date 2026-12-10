@@ -14,6 +14,12 @@ Qué problema resuelve y para quién.
 ```
 Cambios de esquema (migración): tablas, columnas, políticas RLS.
 
+## Diagrama
+```mermaid
+flowchart TD
+  A[...] --> B[...]
+```
+
 ## Interfaces
 Rutas, route handlers, componentes o herramientas del agente que se tocan.
 
