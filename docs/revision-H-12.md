@@ -31,6 +31,31 @@ Alcance: C1-C6 (el agente/modelo y la persistencia de patrones descartados queda
 | Falta caso límite exacto (`monto === umbral`) y lote de tamaño 1 en `detectarFueraDePatron` | MENOR | Sin acción — riesgo bajo |
 | `validarLote` no prueba campos vacíos (`id`/`referencia`) del esquema completo | MENOR | Sin acción — no lo exige el criterio literal |
 
+## Segunda pasada adversarial (2026-12-13)
+
+Revisión complementaria frente a `specs/H-12.md`, `lib/conciliacion/anomalias.ts` y `tests/conciliacion/anomalias.test.ts`:
+
+- **Coincidencias confirmadas:** los 6 hallazgos corregidos en la primera pasada fueron de alta señal y quedaron bien cerrados (`new Set(fuentes).size < 2` en `detectarDescuadres`, verificación de `regla` en los 3 detectores, cálculo O(n), documentación leave-one-out, `.parse()` en `filtrarAnomaliasDescartadas` y assert exacto en `detectarAnomalias`).
+- **Mutación sin detectar en `filtrarAnomaliasDescartadas`: nunca prueba "misma referencia, distinto tipo" — CRÍTICO / DUDOSO fuerte:** `tests/conciliacion/anomalias.test.ts:167-198` prueba misma `(tipo, referencia)` y mismo `tipo` con distinta `referencia`, pero nunca misma `referencia` con distinto `tipo` (p.ej. `duplicado` descartado en `REF-1` mientras llega un `descuadre` en `REF-1`). Si se borrara `${d.tipo}:` y `${a.tipo}:` en `lib/conciliacion/anomalias.ts:132-133` (filtrando solo por `referencia`), **todos los tests seguirían pasando en verde** y un falso positivo de duplicado podría ocultar un descuadre real en la misma referencia.
+- **Bug de punto flotante IEEE-754 en el límite exacto `TOLERANCIA_DESCUADRE = 0.01` — DUDOSO fuerte:** en `lib/conciliacion/anomalias.ts:65`, `max - min > TOLERANCIA_DESCUADRE` evalúa `100.01 - 100 === 0.010000000000005116 > 0.01` como `true`, generando una falsa alerta con el mensaje contradictorio *"Diferencia de 0.01 ... supera la tolerancia de 0.01"*. Como `anomalias.test.ts:68-72` solo probó `100` vs `100.005` y no `100` vs `100.01`, el bug no fue detectado.
+- **Mutaciones sin detectar en `Math.abs()` (montos negativos) y `.finite()` (`Infinity`) — DUDOSO:**
+  1. Ningún test incluye montos negativos (egresos o notas de crédito); borrar `Math.abs(...)` en `anomalias.ts:103-108` no rompe ningún test.
+  2. `validarLote` (`anomalias.test.ts:32-36`) solo prueba `monto: "cien"`, nunca `NaN`/`Infinity`/`-Infinity`; borrar `.finite()` en `anomalias.ts:11` tampoco rompe ningún test.
+- **Persistencia de patrones descartados (C3 entre conciliaciones), `lib/conciliacion/agente.ts` y `evals/conciliacion.test.ts` inexistentes — CRÍTICO (historia completa):** la lógica pura está bien estructurada, pero faltan el agente, los evals y la tabla/persistencia de falsos positivos en Supabase.
+- **Detalles menores no reportados — MENOR:**
+  1. El helper `mov()` (`anomalias.test.ts:16-23`) construye movimientos a mano sin pasar por `validarLote()` (a diferencia de H-10 y H-11).
+  2. En `specs/H-12.md:54` y `specs/H-12.md:102` aún quedó el texto anterior *"promedio del lote"* frente a *"promedio del resto del lote"* de Regla 3.
+
+## Resumen para decidir (consolidado)
+
+| Hallazgo | Severidad | Estado / Acción sugerida |
+|---|---|---|
+| Persistencia de `PatronDescartado`, `lib/conciliacion/agente.ts` y `evals/conciliacion.test.ts` inexistentes | CRÍTICO (historia completa) | Implementar tabla/persistencia, agente y evals con modelo guionado antes de cerrar H-12 |
+| `filtrarAnomaliasDescartadas` sin test de "misma referencia, distinto tipo" (borrar `tipo` de la clave no rompe tests) | CRÍTICO / DUDOSO | Agregar test con `duplicado` descartado en `REF-1` y un `descuadre` en `REF-1` que NO debe filtrarse |
+| Bug IEEE-754 en `max - min > TOLERANCIA_DESCUADRE` (`100.01 - 100 > 0.01` da `true`) | DUDOSO | Operar en centavos (`Math.round(monto * 100)`, alineado con `ADR-0001-precios-en-centavos.md`) o comparar con redondeo y agregar test `100` vs `100.01` |
+| `Math.abs()` (montos negativos) y `.finite()` (`Infinity`) sin cobertura de mutación | DUDOSO | Agregar caso de outlier negativo en `detectarFueraDePatron` y `Infinity` en `validarLote` |
+| `mov()` sin pasar por `validarLote()`, textos "promedio del lote" en `specs/H-12.md:54,102`, límite `monto === umbral` y lote de tamaño 1 | MENOR | Opcional: pasar `mov()` por `Movimiento.parse()` y alinear redacción de la spec |
+
 ## Resultado final
 
-153/153 tests passing, `tsc --noEmit` limpio, `eslint .` limpio.
+153/153 tests passing, `tsc --noEmit` limpio, `eslint .` limpio. La segunda pasada añade los huecos de mutación (`tipo` en descartados, `Math.abs`, `.finite()`), el bug de punto flotante en `TOLERANCIA_DESCUADRE` y los pendientes de integración en la tabla consolidada superior.
