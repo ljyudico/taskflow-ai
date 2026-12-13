@@ -24,3 +24,19 @@ Se pidió una crítica adversarial (criterio del subagente `revisor-adversarial`
 
 ### Nota
 No se descartó ninguna de las dos críticas: ambas señalaban huecos reales (una vaguedad no verificable y un caso de fuga de datos entre tenants sin cubrir), no falsos positivos.
+
+## 2026-12-13 · Lab 5 · Servidor MCP taskflow-assets y skill /tech-lead-audit
+
+Se construyó `mcp/taskflow-assets/` (servidor MCP de solo lectura, SDK oficial 1.32.2 + Zod) con tres herramientas: `listar_assets`, `leer_sitemap`, `contar_assets_por_tipo` (reto). Registrado en `.mcp.json`. Skill `/tech-lead-audit` en `.claude/skills/tech-lead-audit/SKILL.md`.
+
+**Ahora tú — paso 1 (src/):** ninguna herramienta escribe, borra ni ejecuta comandos (solo `readdirSync`/`readFileSync`/`statSync`). `carpeta: "../app"` se rechaza con `RutaFueraDePublicError`, igual que `"imagenes/../../app"`.
+
+**Ahora tú — paso 4 (/mcp):** se pidió listar solo `imagenes`; la llamada real fue `listar_assets({ carpeta: "imagenes" })`, devolviendo `imagenes/logo-placeholder.webp` (tipo `imagen`).
+
+**Ahora tú — paso 5 (skill):** la `description` del frontmatter sí dice qué hace ("Audita accesibilidad y SEO técnico... y produce un informe con hallazgos") y cuándo usarla ("cuando se pida revisar accesibilidad/SEO de la tienda, antes de un PR que toque app/ o components/, o cuando se mencione 'auditoría de tech lead'").
+
+**Hallazgo adicional (fuera del guion del lab):** al correr la auditoría con el MCP realmente conectado, `listar_assets(".")` devolvía `[]` aunque sí había contenido en `public/` (solo mostraba archivos, no subcarpetas, y `public/` real solo tiene la subcarpeta `imagenes/`). Se corrigió con TDD: ahora incluye las subcarpetas con `tipo: "carpeta"`. Revisado por `security-reviewer` dos veces (servidor completo, y luego el incremento): 0 CRITICO/HIGH en ambas pasadas; 2 MEDIUM corregidos (symlinks dentro de `public/` sin neutralizar → `realpathSync`; error no capturado que podía filtrar rutas internas del servidor → mensaje neutro).
+
+**Ajuste al informe:** la primera versión tenía 2 de 4 hallazgos sin línea real (archivos inexistentes). Se buscaron hallazgos adicionales con línea verificable en el código existente y se encontraron dos: `app/layout.tsx:12` (`<body>` sin enlace "saltar al contenido", WCAG 2.4.1) y `app/api/salud/route.ts:4` (endpoint de healthcheck indexable por falta de `robots.ts`). El informe final tiene 5 hallazgos, 3 con línea real.
+
+**Ahora tú — paso 6 (checkpoint 4, verificación a mano):** abrí `app/layout.tsx:12` y confirmé que el hallazgo es correcto: el `<body>` renderiza `{children}` sin ningún enlace "saltar al contenido" antes.

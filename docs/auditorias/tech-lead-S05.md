@@ -15,13 +15,14 @@
 
 ## Hallazgos
 
-Dos hallazgos son de **ausencia de archivo**: no hay línea que citar; se indica la ruta esperada.
+Uno de los cinco es de **ausencia de archivo**: no hay línea que citar; se indica la ruta esperada. Los otros cuatro sí anclan a una línea real.
 
 | Prioridad | Categoría | Archivo:línea | Hallazgo | Corrección sugerida |
 |---|---|---|---|---|
-| Alta | SEO técnico | N/A (no existen) | `leer_sitemap` confirma que no hay `public/sitemap.xml` ni `app/sitemap.ts`. | Crear `app/sitemap.ts` exportando un `MetadataRoute.Sitemap` con las rutas públicas (hoy solo `/`). |
-| Alta | SEO técnico | N/A (no existen) | No hay `app/robots.ts` ni `public/robots.txt` (el conteo MCP de `public/` solo registra 1 imagen y 0 archivos de otro tipo). | Crear `app/robots.ts` permitiendo `/` y referenciando el sitemap. |
+| Alta | SEO técnico | N/A (no existe) | `leer_sitemap` confirma que no hay `public/sitemap.xml` ni `app/sitemap.ts`. | Crear `app/sitemap.ts` exportando un `MetadataRoute.Sitemap` con las rutas públicas (hoy solo `/`). |
+| Media | SEO técnico | `app/api/salud/route.ts:4` | El endpoint de healthcheck (`GET /api/salud`) queda expuesto a crawlers: no existe `app/robots.ts` ni `public/robots.txt` que lo excluya (el conteo MCP de `public/` tampoco tiene ningún `robots.txt`: solo registra 1 imagen). | Crear `app/robots.ts` con `disallow: ["/api"]`, permitiendo el resto, y referenciando el sitemap. |
 | Media | SEO técnico | `app/layout.tsx:4-7` | `metadata` define `title`/`description` pero no `metadataBase`. | Agregar `metadataBase: new URL("https://<dominio-de-produccion>")`. |
+| Baja | Accesibilidad | `app/layout.tsx:12` | El `<body>` renderiza `{children}` directo, sin un enlace "saltar al contenido" antes del futuro header/nav (WCAG 2.4.1 Bypass Blocks). | Agregar `<a href="#contenido" className="sr-only focus:not-sr-only">Saltar al contenido</a>` antes de `{children}` y `id="contenido"` en el `<main>`. |
 | Baja | Accesibilidad (preparación) | `public/imagenes/logo-placeholder.webp` | El asset existe pero ningún `.tsx` usa `<img>` ni `next/image`. | Al consumirlo, usar `next/image` con `alt` descriptivo no vacío. |
 
 ## Verificado a mano
@@ -34,7 +35,7 @@ Dos hallazgos son de **ausencia de archivo**: no hay línea que citar; se indica
 
 | Aspecto | Sin MCP (Glob/Read) | Con MCP |
 |---|---|---|
-| Hallazgos | 4 (2 Alta, 1 Media, 1 Baja) | Los mismos 4, misma prioridad |
+| Hallazgos | 5 (1 Alta, 2 Media, 2 Baja), 3 con línea real | Los mismos 5, misma prioridad |
 | Sitemap | Inferido de que `Glob` no encontró archivos | Confirmado por herramienta dedicada (`fuente: null`) |
 | Inventario de `public/` | Lista de archivos de `Glob` | Conteo por tipo + listado por carpeta |
 | Pasos para obtener el contexto | Varios `Glob` sobre rutas adivinadas | 3 llamadas de herramientas con contrato fijo |
