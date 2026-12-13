@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "taskflow-assets": {
+      "command": "node",
+      "args": ["mcp/taskflow-assets/dist/index.js"],
+      "env": { "TASKFLOW_ROOT": "." }
+    }
+  }
+}

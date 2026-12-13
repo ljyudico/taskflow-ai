@@ -1,0 +1,145 @@
+import { readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
+import path from "node:path";
+
+export class RutaFueraDePublicError extends Error {
+  constructor(carpeta: string) {
+    super(`La ruta "${carpeta}" sale de la carpeta public/`);
+    this.name = "RutaFueraDePublicError";
+  }
+}
+
+export type TipoAsset = "imagen" | "fuente" | "documento" | "datos" | "otro";
+
+export interface AssetListado {
+  ruta: string;
+  tipo: TipoAsset | "carpeta";
+}
+
+export interface ResultadoSitemap {
+  fuente: "public/sitemap.xml" | "app/sitemap.ts" | null;
+  contenido: string | null;
+}
+
+const EXTENSIONES_POR_TIPO: Record<string, TipoAsset> = {
+  ".webp": "imagen",
+  ".png": "imagen",
+  ".jpg": "imagen",
+  ".jpeg": "imagen",
+  ".gif": "imagen",
+  ".svg": "imagen",
+  ".ico": "imagen",
+  ".avif": "imagen",
+  ".woff": "fuente",
+  ".woff2": "fuente",
+  ".ttf": "fuente",
+  ".otf": "fuente",
+  ".eot": "fuente",
+  ".pdf": "documento",
+  ".doc": "documento",
+  ".docx": "documento",
+  ".txt": "documento",
+  ".md": "documento",
+  ".json": "datos",
+  ".csv": "datos",
+  ".xml": "datos",
+  ".yaml": "datos",
+  ".yml": "datos",
+};
+
+function clasificarTipo(nombreArchivo: string): TipoAsset {
+  const extension = path.extname(nombreArchivo).toLowerCase();
+  return EXTENSIONES_POR_TIPO[extension] ?? "otro";
+}
+
+/**
+ * Resuelve `carpeta` dentro de `<root>/public` y lanza RutaFueraDePublicError
+ * si el resultado normalizado sale de esa carpeta.
+ */
+function resolverDentroDePublic(root: string, carpeta: string): string {
+  const raizPublic = path.resolve(root, "public");
+  const destino = path.resolve(raizPublic, carpeta);
+  const relativo = path.relative(raizPublic, destino);
+  if (relativo.startsWith("..") || path.isAbsolute(relativo)) {
+    throw new RutaFueraDePublicError(carpeta);
+  }
+  // Defensa en profundidad: la comprobación anterior es léxica y no detecta un
+  // symlink dentro de public/ que apunte fuera. Se resuelve el destino real y
+  // se repite la misma comprobación contra la raíz real de public/.
+  const raizPublicReal = realpathSync(raizPublic);
+  const destinoReal = existeRuta(destino) ? realpathSync(destino) : destino;
+  const relativoReal = path.relative(raizPublicReal, destinoReal);
+  if (relativoReal.startsWith("..") || path.isAbsolute(relativoReal)) {
+    throw new RutaFueraDePublicError(carpeta);
+  }
+  return destino;
+}
+
+function existeRuta(ruta: string): boolean {
+  try {
+    statSync(ruta);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function listarAssets(root: string, carpeta: string, limite: number): AssetListado[] {
+  const rutaAbsoluta = resolverDentroDePublic(root, carpeta);
+  const raizPublic = path.resolve(root, "public");
+  const entradas = readdirSync(rutaAbsoluta, { withFileTypes: true });
+  const archivosYCarpetas = entradas.filter(
+    (entrada) => entrada.isFile() || entrada.isDirectory(),
+  );
+  return archivosYCarpetas.slice(0, limite).map((entrada) => {
+    const rutaAbsolutaEntrada = path.join(rutaAbsoluta, entrada.name);
+    const rutaRelativa = path.relative(raizPublic, rutaAbsolutaEntrada).split(path.sep).join("/");
+    const tipo = entrada.isDirectory() ? "carpeta" : clasificarTipo(entrada.name);
+    return { ruta: rutaRelativa, tipo };
+  });
+}
+
+export function leerSitemap(root: string): ResultadoSitemap {
+  const rutaSitemapXml = path.join(root, "public", "sitemap.xml");
+  if (existeArchivo(rutaSitemapXml)) {
+    return { fuente: "public/sitemap.xml", contenido: readFileSync(rutaSitemapXml, "utf-8") };
+  }
+  const rutaSitemapTs = path.join(root, "app", "sitemap.ts");
+  if (existeArchivo(rutaSitemapTs)) {
+    return { fuente: "app/sitemap.ts", contenido: readFileSync(rutaSitemapTs, "utf-8") };
+  }
+  return { fuente: null, contenido: null };
+}
+
+function existeArchivo(ruta: string): boolean {
+  try {
+    return statSync(ruta).isFile();
+  } catch {
+    return false;
+  }
+}
+
+export function contarAssetsPorTipo(root: string): Record<TipoAsset, number> {
+  const raizPublic = path.resolve(root, "public");
+  const conteo: Record<TipoAsset, number> = {
+    imagen: 0,
+    fuente: 0,
+    documento: 0,
+    datos: 0,
+    otro: 0,
+  };
+  recorrerArchivos(raizPublic, (nombreArchivo) => {
+    conteo[clasificarTipo(nombreArchivo)] += 1;
+  });
+  return conteo;
+}
+
+function recorrerArchivos(directorio: string, alEncontrarArchivo: (nombre: string) => void): void {
+  const entradas = readdirSync(directorio, { withFileTypes: true });
+  for (const entrada of entradas) {
+    if (entrada.isDirectory()) {
+      recorrerArchivos(path.join(directorio, entrada.name), alEncontrarArchivo);
+    } else if (entrada.isFile()) {
+      alEncontrarArchivo(entrada.name);
+    }
+  }
+}

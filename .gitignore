@@ -1,6 +1,9 @@
 # dependencias
 node_modules/
 
+# servidores MCP del proyecto: se compilan con `npm run build`, no se versiona el build
+mcp/*/dist/
+
 # Next.js
 .next/
 out/

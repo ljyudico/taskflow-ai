@@ -1,0 +1,98 @@
+import { describe, expect, it } from "vitest";
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import {
+  RutaFueraDePublicError,
+  contarAssetsPorTipo,
+  leerSitemap,
+  listarAssets,
+} from "../src/assets.js";
+
+const FIXTURE_ROOT = path.join(import.meta.dirname, "fixtures");
+const ROOT_CON_SITEMAP_XML = FIXTURE_ROOT;
+const ROOT_SIN_SITEMAP_XML = path.join(FIXTURE_ROOT, "sin-sitemap-xml");
+const ROOT_SIN_NINGUN_SITEMAP = path.join(FIXTURE_ROOT, "sin-ningun-sitemap");
+
+describe("listarAssets", () => {
+  it("lista los archivos de una subcarpeta de public/", () => {
+    const resultado = listarAssets(ROOT_CON_SITEMAP_XML, "imagenes", 10);
+    expect(resultado).toEqual([{ ruta: "imagenes/foto.webp", tipo: "imagen" }]);
+  });
+
+  it("respeta el límite de resultados", () => {
+    const resultado = listarAssets(ROOT_CON_SITEMAP_XML, ".", 2);
+    expect(resultado).toHaveLength(2);
+  });
+
+  it("incluye las subcarpetas en el resultado, con tipo 'carpeta'", () => {
+    const resultado = listarAssets(ROOT_CON_SITEMAP_XML, ".", 20);
+    const carpetas = resultado.filter((entrada) => entrada.tipo === "carpeta").map((e) => e.ruta);
+    expect(carpetas.sort()).toEqual(["datos", "documentos", "fuentes", "imagenes"]);
+  });
+
+  it("rechaza una carpeta que intenta salir de public/", () => {
+    expect(() => listarAssets(ROOT_CON_SITEMAP_XML, "../app", 10)).toThrow(
+      RutaFueraDePublicError,
+    );
+  });
+
+  it("rechaza una carpeta con .. aunque esté en medio de la ruta", () => {
+    expect(() => listarAssets(ROOT_CON_SITEMAP_XML, "imagenes/../../app", 10)).toThrow(
+      RutaFueraDePublicError,
+    );
+  });
+
+  it("rechaza un symlink dentro de public/ que apunta fuera", () => {
+    const raiz = mkdtempSync(path.join(os.tmpdir(), "taskflow-assets-symlink-"));
+    const fuera = path.join(raiz, "fuera");
+    const publicDir = path.join(raiz, "proyecto", "public");
+    try {
+      mkdirSync(fuera, { recursive: true });
+      mkdirSync(publicDir, { recursive: true });
+      symlinkSync(fuera, path.join(publicDir, "enlace"), "junction");
+    } catch {
+      // Crear symlinks puede requerir privilegios elevados en Windows;
+      // si el entorno no lo permite, esta prueba no aplica.
+      rmSync(raiz, { recursive: true, force: true });
+      return;
+    }
+    expect(() => listarAssets(path.join(raiz, "proyecto"), "enlace", 10)).toThrow(
+      RutaFueraDePublicError,
+    );
+    rmSync(raiz, { recursive: true, force: true });
+  });
+});
+
+describe("leerSitemap", () => {
+  it("devuelve public/sitemap.xml cuando existe", () => {
+    const resultado = leerSitemap(ROOT_CON_SITEMAP_XML);
+    expect(resultado.fuente).toBe("public/sitemap.xml");
+    expect(resultado.contenido).toContain("<urlset>");
+  });
+
+  it("cae a app/sitemap.ts cuando no existe public/sitemap.xml", () => {
+    const resultado = leerSitemap(ROOT_SIN_SITEMAP_XML);
+    expect(resultado.fuente).toBe("app/sitemap.ts");
+    expect(resultado.contenido).toContain("export default function sitemap");
+  });
+
+  it("devuelve fuente null cuando no existe ningún mapa del sitio", () => {
+    const resultado = leerSitemap(ROOT_SIN_NINGUN_SITEMAP);
+    expect(resultado.fuente).toBeNull();
+    expect(resultado.contenido).toBeNull();
+  });
+});
+
+describe("contarAssetsPorTipo", () => {
+  it("cuenta los archivos de public/ por tipo", () => {
+    const resultado = contarAssetsPorTipo(ROOT_CON_SITEMAP_XML);
+    expect(resultado).toEqual({
+      imagen: 1, // foto.webp
+      fuente: 1, // titulo.woff2
+      documento: 2, // catalogo.pdf, notas.txt
+      datos: 2, // precios.json, sitemap.xml
+      otro: 1, // CNAME
+    });
+  });
+});
