@@ -1,6 +1,6 @@
 # Revisión adversarial de pruebas · H-02 (Carrito de paquetes)
 
-> Generado por el subagente `revisor-test` (ver `.claude/agents/revisor-test.md`) el 2026-12-09, contra `specs/H-02.md` y los tests vigentes en ese momento (`tests/carrito/carrito.test.ts`). No modifica código ni tests — es un reporte para que una persona decida qué atender. Incluye también una segunda pasada sobre el fix posterior de validación de `cantidad`.
+> Generado por el subagente `revisor-test` (ver `.claude/agents/revisor-test.md`) el 2026-12-09, contra `specs/H-02.md` y los tests vigentes en ese momento (`tests/carrito/carrito.test.ts`). No modifica código ni tests — es un reporte para que una persona decida qué atender. Incluye una segunda pasada sobre el fix posterior de validación de `cantidad` y una tercera pasada adversarial complementaria el 2026-12-13.
 
 ## C1 · Veo escalón, vertical y subtotal (o "cotización según alcance")
 
@@ -46,15 +46,29 @@ Tras corregir con TDD el hueco de `cantidad` fraccionaria/`NaN` (reemplazando el
 - **Veredicto: APROBADO, sin hallazgos críticos.** `safeParse` rechaza 0, negativos, decimales y `NaN`; además es estrictamente más seguro que el `if` original porque también rechaza `Infinity`/`-Infinity` y un string numérico colado por un bypass de TypeScript en runtime (casos que el chequeo manual dejaba pasar).
 - Sugerencias no bloqueantes (MENOR): falta un test que fije el orden de validación cuando `cantidad` inválida y `paquete.disponible=false` coinciden a la vez; falta un test explícito para `Infinity`/`-Infinity` como regresión probada (hoy solo está cubierto por análisis de código, no por un test).
 
+## Tercera pasada adversarial (2026-12-13)
+
+Revisión complementaria sobre los hallazgos anteriores y lo que quedó sin reportar frente a `specs/H-02.md`, `lib/carrito/carrito.ts` y `tests/carrito/carrito.test.ts`:
+
+- **Coincidencias confirmadas:** se confirman los hallazgos previos sobre C1 (`vertical`/`escalon` no afirmados), C3 adaptado (pendiente decisión de producto sobre el criterio original del backlog), C4 en su caso base (aunque tampoco prueba incrementar con `cantidad > 1` ni preservando otras líneas existentes), los hallazgos transversales (#1 `Paquete.parse()`, #2 catálogo duplicado, #3 carrito vacío) y la aprobación del fix de `cantidad`.
+- **C2 — Reevaluación a CRÍTICO (corrección factual sobre la primera pasada):** la primera pasada afirmó que *"si alguien agrupara por error usando `escalon` en vez de `paqueteId`, este test lo detectaría"*. **Eso es falso:** la lógica de agrupación (`item.paqueteId === paquete.id`) está en `agregarAlCarrito` (`lib/carrito/carrito.ts:31`), pero el test de C2 (`tests/carrito/carrito.test.ts:58-76`) **nunca llama a `agregarAlCarrito`** — construye manualmente un carrito con dos ítems y solo ejecuta `lineasDelCarrito`. Ningún test en `carrito.test.ts` llama a `agregarAlCarrito` con un segundo paquete distinto; si `agregarAlCarrito` reemplazara `.find((item) => item.paqueteId === paquete.id)` por `carrito.items[0]`, **todos los tests actuales seguirían pasando en verde**.
+- **C5 (`totalCarrito`) — Reevaluación a DUDOSO:** el test (`tests/carrito/carrito.test.ts:105-123`) solo incluye **una** línea con precio fijo (`100`) y una `licencia` (`null`). Nunca suma dos o más subtotales numéricos: si `totalCarrito` devolviera únicamente el primer subtotal no nulo en vez de sumarlos, el test seguiría pasando.
+- **Capa E2E y UI faltantes (`e2e/carrito.spec.ts` y `app/carrito/page.tsx`) — CRÍTICO:** omitido por completo en las pasadas anteriores (a diferencia de `docs/revision-H-01.md`). La tabla "Cómo se prueba" de `specs/H-02.md:86-90` exige `e2e/carrito.spec.ts` para C1, C2 y C3, pero ni ese archivo ni `app/carrito/page.tsx` (`localStorage` y renderizado de líneas) existen todavía.
+- **Regla 7 de `specs/H-02.md:19` sin función ni prueba — CRÍTICO / DUDOSO:** la spec establece *"Quitar una línea o bajar su cantidad a 0 la elimina del carrito; el carrito nunca contiene líneas con `cantidad <= 0`"*, pero no existe ninguna función para quitar ítems o ajustar cantidad en `lib/carrito/carrito.ts` ni test que lo cubra.
+- **Regla 5 en `lineasDelCarrito`: hueco de mutación e `implementacion` sin probar — DUDOSO:** el test `"deja el subtotal en null para Implementación y Licencia (Regla 5)"` (`tests/carrito/carrito.test.ts:88-96`) solo prueba `licencia` (nunca `implementacion`) y pasa `precioDesde: null`. Si se elimina `paquete.escalon === "sprint_diagnostico" &&` en `lib/carrito/carrito.ts:53`, **todos los tests siguen pasando en verde**.
+
 ## Resumen para decidir
 
 | Criterio / hallazgo | Veredicto | Acción sugerida |
 |---|---|---|
-| C1 (vertical/escalón no afirmados) | DUDOSO | Agregar asserts sobre `linea.paquete.vertical`/`escalon`, o aceptar que ya están cubiertos indirectamente |
-| C2 (escenario no es "escalones distintos") | MENOR | Renombrar el test o agregar un caso con escalones realmente distintos; descartable |
+| C1 (vertical/escalón no afirmados) | DUDOSO | Agregar asserts sobre `linea.paquete.vertical`/`escalon`/`cantidad`, o aceptar cobertura indirecta |
+| C2 (nunca llama a `agregarAlCarrito` con dos paquetes distintos) | CRÍTICO (reevaluado desde MENOR) | Agregar test en `agregarAlCarrito` agregando dos paquetes distintos (mismo escalón y escalones distintos) y verificar que conserva dos líneas separadas |
 | C3 adaptado | DUDOSO | Confirmar con producto si el criterio original del backlog quedó obsoleto a propósito |
-| C4 | Sin hallazgo | Ninguna |
-| C5 (null tratado como 0) | MENOR | Descartable, ya cubierto aparte |
+| C4 | Sin hallazgo (matiz menor) | Opcional: probar incremento con `cantidad > 1` y con otras líneas ya presentes |
+| C5 (`totalCarrito` nunca suma 2+ líneas con precio fijo) | DUDOSO (reevaluado desde MENOR) | Agregar al menos dos líneas de Sprint de diagnóstico junto con una de Licencia/Implementación en el test de `totalCarrito` |
+| E2E y UI faltantes (`e2e/carrito.spec.ts`, `app/carrito/page.tsx`) | CRÍTICO | Implementar `app/carrito/page.tsx` + `e2e/carrito.spec.ts`, o aceptar explícitamente que v1 solo cubre lógica pura en `lib/carrito/` |
+| Regla 7 (quitar línea / bajar cantidad a 0) | CRÍTICO / DUDOSO | Definir si vive en `lib/carrito/carrito.ts` (agregar función + tests) o moverla explícitamente a otra historia / fuera de alcance |
+| Regla 5 en `lineasDelCarrito` (mutación + falta `implementacion`) | DUDOSO | Probar `implementacion` explícitamente y pasar precios no nulos para verificar la guarda por escalón |
 | Validación runtime del catálogo en el carrito | CRÍTICO o DUDOSO según diseño intencional | Decidir si el carrito debe validar con `Paquete.parse()` o documentar explícitamente que confía en el borde |
 | Catálogo duplicado / carrito vacío | MENOR | Descartable |
 | Fix de `cantidad` | Sin hallazgo bloqueante | Opcional: test de orden de validaciones y de `Infinity` |
