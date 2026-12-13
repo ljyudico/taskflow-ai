@@ -1,0 +1,48 @@
+import { z } from "zod";
+import { SenalesInvalidasError } from "@/lib/supervisor/errores";
+
+export const MotivoEscalacion = z.enum(["precio_fuera_de_rango", "licencia_a_medida"]);
+export type MotivoEscalacion = z.infer<typeof MotivoEscalacion>;
+
+export const SenalesConversacion = z.object({
+  precioPropuestoUSD: z.number().positive().finite().nullable(),
+  rangoPermitidoUSD: z.object({ desde: z.number().positive().finite(), hasta: z.number().positive().finite() }).nullable(),
+  licenciaAMedidaSolicitada: z.boolean(),
+});
+export type SenalesConversacion = z.infer<typeof SenalesConversacion>;
+
+/**
+ * Regla 1 de H-07: decide a partir de señales ya estructuradas, nunca interpreta lenguaje natural (C1, C4).
+ * Valida con Zod en runtime porque `senales` viene de la salida estructurada del asistente de H-06 (derivada de un LLM, dato no confiable).
+ */
+export function evaluarEscalacion(entrada: unknown): MotivoEscalacion | null {
+  const resultado = SenalesConversacion.safeParse(entrada);
+  if (!resultado.success) {
+    throw new SenalesInvalidasError("Las señales de la conversación no tienen el formato esperado.");
+  }
+  const senales = resultado.data;
+  if (senales.licenciaAMedidaSolicitada) {
+    return "licencia_a_medida";
+  }
+  if (
+    senales.precioPropuestoUSD !== null &&
+    senales.rangoPermitidoUSD !== null &&
+    (senales.precioPropuestoUSD < senales.rangoPermitidoUSD.desde ||
+      senales.precioPropuestoUSD > senales.rangoPermitidoUSD.hasta)
+  ) {
+    return "precio_fuera_de_rango";
+  }
+  return null;
+}
+
+export type ResultadoAsignacion =
+  | { asignado: true; canal: string; tiempoRespuestaHoras: number }
+  | { asignado: false };
+
+/** Nunca deja al visitante sin respuesta (Regla 2, C2/C3). */
+export function mensajeSiguientePaso(resultado: ResultadoAsignacion): string {
+  if (resultado.asignado) {
+    return `Te pusimos en contacto con una persona de nuestro equipo por ${resultado.canal}. Tiempo de respuesta estimado: ${resultado.tiempoRespuestaHoras} horas.`;
+  }
+  return "En este momento no tenemos a nadie disponible. Dejanos tus datos de contacto y te escribimos apenas alguien del equipo esté libre.";
+}
