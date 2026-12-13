@@ -1,0 +1,105 @@
+import { describe, expect, it } from "vitest";
+import {
+  priorizarResultados,
+  formatearResultadosBusqueda,
+  UMBRAL_SIMILITUD,
+  type ResultadoBusqueda,
+} from "@/lib/busqueda/catalogo-semantico";
+import type { Paquete } from "@/lib/catalogo/paquete";
+
+function crearPaquete(datos: Partial<Paquete> = {}): Paquete {
+  return {
+    id: "11111111-1111-4111-8111-111111111111",
+    nombre: "Paquete base",
+    vertical: "manufactura",
+    escalon: "sprint_diagnostico",
+    descripcion: "Descripción base",
+    precioDesde: 100,
+    precioHasta: 200,
+    moneda: "USD",
+    disponible: true,
+    ...datos,
+  };
+}
+
+function crearResultado(datos: Partial<ResultadoBusqueda> = {}): ResultadoBusqueda {
+  return {
+    paquete: crearPaquete(),
+    similitud: 0.8,
+    ...datos,
+  };
+}
+
+describe("UMBRAL_SIMILITUD", () => {
+  it("existe como la única fuente de verdad del umbral declarado en specs/H-05.md (Regla 4)", () => {
+    expect(UMBRAL_SIMILITUD).toBe(0.5);
+  });
+});
+
+describe("priorizarResultados", () => {
+  it("prioriza los paquetes de la vertical mencionada manteniendo el resto (C2)", () => {
+    const manufactura = crearResultado({
+      paquete: crearPaquete({ id: "11111111-1111-4111-8111-111111111111", vertical: "manufactura" }),
+      similitud: 0.6,
+    });
+    const agroindustria = crearResultado({
+      paquete: crearPaquete({ id: "22222222-2222-4222-8222-222222222222", vertical: "agroindustria" }),
+      similitud: 0.9,
+    });
+
+    const resultado = priorizarResultados([agroindustria, manufactura], "manufactura");
+
+    expect(resultado.map((r) => r.paquete.vertical)).toEqual(["manufactura", "agroindustria"]);
+  });
+
+  it("no excluye paquetes de otras verticales, solo los ordena después (C2)", () => {
+    const manufactura = crearResultado({ paquete: crearPaquete({ vertical: "manufactura" }) });
+    const finanzas = crearResultado({
+      paquete: crearPaquete({ id: "33333333-3333-4333-8333-333333333333", vertical: "finanzas_fiscal" }),
+    });
+
+    const resultado = priorizarResultados([finanzas, manufactura], "manufactura");
+
+    expect(resultado).toHaveLength(2);
+    expect(resultado.some((r) => r.paquete.vertical === "finanzas_fiscal")).toBe(true);
+  });
+
+  it("con vertical prioritaria sin candidatos de esa vertical, devuelve el resto sin romper (C2)", () => {
+    const finanzas = crearResultado({ paquete: crearPaquete({ vertical: "finanzas_fiscal" }) });
+
+    const resultado = priorizarResultados([finanzas], "manufactura");
+
+    expect(resultado).toEqual([finanzas]);
+  });
+
+  it("sin vertical prioritaria, no reordena los candidatos", () => {
+    const uno = crearResultado({ paquete: crearPaquete({ id: "11111111-1111-4111-8111-111111111111" }), similitud: 0.6 });
+    const dos = crearResultado({
+      paquete: crearPaquete({ id: "22222222-2222-4222-8222-222222222222", vertical: "agroindustria" }),
+      similitud: 0.9,
+    });
+
+    const resultado = priorizarResultados([uno, dos], undefined);
+
+    expect(resultado).toEqual([uno, dos]);
+  });
+});
+
+describe("formatearResultadosBusqueda", () => {
+  it("con resultados, devuelve tipo 'resultados' con los items (C3)", () => {
+    const items = [crearResultado()];
+
+    const resultado = formatearResultadosBusqueda(items);
+
+    expect(resultado).toEqual({ tipo: "resultados", items });
+  });
+
+  it("con lista vacía, devuelve tipo 'sin_resultados' con un mensaje claro (C3)", () => {
+    const resultado = formatearResultadosBusqueda([]);
+
+    expect(resultado.tipo).toBe("sin_resultados");
+    if (resultado.tipo === "sin_resultados") {
+      expect(resultado.mensaje.length).toBeGreaterThan(0);
+    }
+  });
+});
