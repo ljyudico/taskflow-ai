@@ -41,4 +41,9 @@ describe("Paquete", () => {
   it("rechaza Sprint de diagnóstico con precioDesde mayor que precioHasta", () => {
     expect(() => Paquete.parse({ ...datosBase(), precioDesde: 2000, precioHasta: 29 })).toThrow();
   });
+
+  it("rechaza un precioDesde o precioHasta Infinity (hallazgo security-reviewer: .positive() no basta, Infinity > 0 es true)", () => {
+    expect(() => Paquete.parse({ ...datosBase(), precioDesde: Infinity })).toThrow();
+    expect(() => Paquete.parse({ ...datosBase(), precioHasta: Infinity })).toThrow();
+  });
 });

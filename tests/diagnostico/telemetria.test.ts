@@ -47,6 +47,14 @@ describe("validarTelemetria", () => {
     expect(() => validarTelemetria(datos)).toThrow(TelemetriaInvalidaError);
   });
 
+  it("rechaza una lectura con valor Infinity o -Infinity, no solo NaN (hueco de mutación: un chequeo basado solo en Number.isNaN pasaría igual)", () => {
+    const conInfinito = { lineaId: "linea-1", lecturas: [lectura("temperatura", Infinity)] };
+    const conMenosInfinito = { lineaId: "linea-1", lecturas: [lectura("temperatura", -Infinity)] };
+
+    expect(() => validarTelemetria(conInfinito)).toThrow(TelemetriaInvalidaError);
+    expect(() => validarTelemetria(conMenosInfinito)).toThrow(TelemetriaInvalidaError);
+  });
+
   it("rechaza toda la telemetría si una sola lectura es corrupta, aunque el resto sea válido (Regla 2)", () => {
     const datos = {
       lineaId: "linea-1",
@@ -80,6 +88,15 @@ describe("sensoresFaltantes", () => {
     const telemetria = validarTelemetria({ lineaId: "linea-1", lecturas: [] });
 
     expect(sensoresFaltantes(telemetria)).toEqual(["temperatura", "vibracion", "presion"]);
+  });
+
+  it("un sensor fuera de SENSORES_MINIMOS no cuenta como presente ni evita que falte un sensor mínimo real", () => {
+    const telemetria = validarTelemetria({
+      lineaId: "linea-1",
+      lecturas: [lectura("humedad"), lectura("vibracion"), lectura("presion")],
+    });
+
+    expect(sensoresFaltantes(telemetria)).toEqual(["temperatura"]);
   });
 });
 
