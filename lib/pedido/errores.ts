@@ -13,3 +13,10 @@ export class ContactoInvalidoError extends Error {
     this.name = "ContactoInvalidoError";
   }
 }
+
+export class TransicionInvalidaError extends Error {
+  constructor(estadoActual: string) {
+    super(`No se puede aprobar ni rechazar una orden en estado "${estadoActual}"`);
+    this.name = "TransicionInvalidaError";
+  }
+}
