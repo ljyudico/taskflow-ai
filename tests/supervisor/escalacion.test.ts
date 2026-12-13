@@ -12,6 +12,25 @@ function crearSenales(datos: Partial<SenalesConversacion> = {}): SenalesConversa
 }
 
 describe("evaluarEscalacion", () => {
+  it("rechaza un rangoPermitidoUSD invertido (desde > hasta) en vez de escalar casi cualquier precio", () => {
+    const senales = crearSenales({
+      precioPropuestoUSD: 500,
+      rangoPermitidoUSD: { desde: 2000, hasta: 29 },
+    });
+
+    expect(() => evaluarEscalacion(senales)).toThrow(SenalesInvalidasError);
+  });
+
+  it("acepta un rangoPermitidoUSD de un solo valor (desde === hasta) sin rechazarlo como invertido", () => {
+    const senales = crearSenales({
+      precioPropuestoUSD: 100,
+      rangoPermitidoUSD: { desde: 100, hasta: 100 },
+    });
+
+    expect(() => evaluarEscalacion(senales)).not.toThrow();
+    expect(evaluarEscalacion(senales)).toBeNull();
+  });
+
   it("escala por precio fuera de rango cuando el propuesto es menor al mínimo permitido (C1)", () => {
     const senales = crearSenales({
       precioPropuestoUSD: 10,

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { recomendarEscalon, SituacionCliente } from "@/lib/asistente/recomendacion";
 
 describe("recomendarEscalon", () => {
@@ -20,6 +20,32 @@ describe("recomendarEscalon", () => {
 
   it("llamado explícitamente con undefined se comporta igual que sin argumento (C4)", () => {
     expect(recomendarEscalon(undefined)).toBe("sprint_diagnostico");
+  });
+
+  it("falla segura ante un valor fuera del enum en runtime (dato de un agente/LLM, no validado por TS), en vez de devolver undefined", () => {
+    // `situacion` viene de la salida de un agente en producción: TS no protege eso en runtime.
+    expect(recomendarEscalon("cliente_nuevo_sin_historial" as SituacionCliente)).toBe(
+      "sprint_diagnostico",
+    );
+  });
+
+  it("deja rastro (console.warn) cuando cae al fallback por un valor fuera de enum, para poder detectar un agente degradado", () => {
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    recomendarEscalon("cliente_nuevo_sin_historial" as SituacionCliente);
+
+    expect(warnSpy).toHaveBeenCalledTimes(1);
+    expect(warnSpy.mock.calls[0]?.[0]).toContain("cliente_nuevo_sin_historial");
+    warnSpy.mockRestore();
+  });
+
+  it("no deja rastro cuando se llama sin argumento (el fallback a primera_interaccion es el comportamiento por defecto, no una anomalía)", () => {
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    recomendarEscalon();
+
+    expect(warnSpy).not.toHaveBeenCalled();
+    warnSpy.mockRestore();
   });
 });
 

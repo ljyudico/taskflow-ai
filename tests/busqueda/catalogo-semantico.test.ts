@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   priorizarResultados,
   formatearResultadosBusqueda,
+  filtrarPorUmbral,
   UMBRAL_SIMILITUD,
   type ResultadoBusqueda,
 } from "@/lib/busqueda/catalogo-semantico";
@@ -33,6 +34,30 @@ function crearResultado(datos: Partial<ResultadoBusqueda> = {}): ResultadoBusque
 describe("UMBRAL_SIMILITUD", () => {
   it("existe como la única fuente de verdad del umbral declarado en specs/H-05.md (Regla 4)", () => {
     expect(UMBRAL_SIMILITUD).toBe(0.5);
+  });
+});
+
+describe("filtrarPorUmbral", () => {
+  it("descarta candidatos por debajo de UMBRAL_SIMILITUD (Regla 4) — hoy ninguna función del archivo lo aplicaba", () => {
+    const relevante = crearResultado({ similitud: 0.72 });
+    const irrelevante = crearResultado({
+      paquete: crearPaquete({ id: "22222222-2222-4222-8222-222222222222" }),
+      similitud: 0.3,
+    });
+
+    expect(filtrarPorUmbral([relevante, irrelevante])).toEqual([relevante]);
+  });
+
+  it("conserva un candidato exactamente en el umbral (>= , no >)", () => {
+    const enElUmbral = crearResultado({ similitud: UMBRAL_SIMILITUD });
+
+    expect(filtrarPorUmbral([enElUmbral])).toEqual([enElUmbral]);
+  });
+
+  it("acepta un umbral explícito distinto al default, sin obligar a usar la constante", () => {
+    const resultado = crearResultado({ similitud: 0.2 });
+
+    expect(filtrarPorUmbral([resultado], 0.1)).toEqual([resultado]);
   });
 });
 

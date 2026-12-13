@@ -6,7 +6,12 @@ export type MotivoEscalacion = z.infer<typeof MotivoEscalacion>;
 
 export const SenalesConversacion = z.object({
   precioPropuestoUSD: z.number().positive().finite().nullable(),
-  rangoPermitidoUSD: z.object({ desde: z.number().positive().finite(), hasta: z.number().positive().finite() }).nullable(),
+  rangoPermitidoUSD: z
+    .object({ desde: z.number().positive().finite(), hasta: z.number().positive().finite() })
+    .refine((rango) => rango.desde <= rango.hasta, {
+      message: "desde no puede ser mayor que hasta",
+    })
+    .nullable(),
   licenciaAMedidaSolicitada: z.boolean(),
 });
 export type SenalesConversacion = z.infer<typeof SenalesConversacion>;
