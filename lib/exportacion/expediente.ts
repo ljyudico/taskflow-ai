@@ -61,6 +61,11 @@ export function certificadoVencidoOFaltante(
   expediente: Expediente,
   ahora: Date,
 ): "certificado_faltante" | "certificado_vencido" | null {
+  if (Number.isNaN(ahora.getTime())) {
+    // Fail-closed: con NaN, cualquier comparación (<=) da `false` y el certificado
+    // vencido se trataría como vigente. Mejor rechazar que aprobar en silencio.
+    throw new ExpedienteInvalidoError("la fecha de referencia ('ahora') no es válida");
+  }
   if (expediente.certificadoFitosanitario === null) {
     return "certificado_faltante";
   }

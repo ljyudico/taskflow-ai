@@ -30,6 +30,10 @@ export const PatronDescartado = z.object({
 });
 export type PatronDescartado = z.infer<typeof PatronDescartado>;
 
+// Invariante asumida por `detectarDescuadres`: debe ser múltiplo exacto de 0.01
+// (comparación en centavos enteros vía Math.round(x*100) para evitar ruido de
+// punto flotante). Si se cambia a un valor no múltiplo de centavo, la tolerancia
+// efectiva se redondea en silencio — no cambiar sin revisar esa función.
 export const TOLERANCIA_DESCUADRE = 0.01;
 // Factor sobre un promedio "leave-one-out" (excluye el propio monto del promedio):
 // así un outlier no infla su propio umbral de comparación. Ver detectarFueraDePatron.
@@ -62,7 +66,11 @@ export function detectarDescuadres(movimientos: Movimiento[]): Anomalia[] {
     const montos = grupo.map((m) => m.monto);
     const max = Math.max(...montos);
     const min = Math.min(...montos);
-    if (max - min > TOLERANCIA_DESCUADRE) {
+    // Se compara en centavos enteros para evitar ruido de punto flotante
+    // (ej. 100.01 - 100 === 0.010000000000005115 en IEEE-754, no 0.01 exacto).
+    const diferenciaCentavos = Math.round((max - min) * 100);
+    const toleranciaCentavos = Math.round(TOLERANCIA_DESCUADRE * 100);
+    if (diferenciaCentavos > toleranciaCentavos) {
       for (const movimiento of grupo) {
         anomalias.push({
           movimientoId: movimiento.id,

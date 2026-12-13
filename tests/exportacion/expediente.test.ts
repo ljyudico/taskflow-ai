@@ -97,6 +97,17 @@ describe("certificadoVencidoOFaltante", () => {
 
     expect(certificadoVencidoOFaltante(expediente, AHORA)).toBe("certificado_vencido");
   });
+
+  it("rechaza (no aprueba en silencio) cuando ahora es una Date inválida, aunque el certificado esté vencido", () => {
+    const expediente = expedienteTmec({
+      certificadoFitosanitario: { numero: "CF-1", fechaVencimiento: "2020-01-01T00:00:00.000Z" },
+    });
+    const ahoraInvalida = new Date("fecha-invalida");
+
+    expect(() => certificadoVencidoOFaltante(expediente, ahoraInvalida)).toThrow(
+      ExpedienteInvalidoError,
+    );
+  });
 });
 
 describe("evaluarExpediente", () => {

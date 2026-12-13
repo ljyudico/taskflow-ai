@@ -82,6 +82,13 @@ describe("detectarDescuadres", () => {
 
     expect(detectarDescuadres(movimientos)).toEqual([]);
   });
+
+  it("no marca descuadre cuando la diferencia es justo la tolerancia (ruido de punto flotante no debe hacerla 'superar')", () => {
+    // 100.01 - 100 en punto flotante IEEE-754 da 0.010000000000005115, no 0.01 exacto.
+    const movimientos = [mov("m1", "banco", "REF-1", 100), mov("m2", "sat", "REF-1", 100.01)];
+
+    expect(detectarDescuadres(movimientos)).toEqual([]);
+  });
 });
 
 describe("detectarDuplicados", () => {
