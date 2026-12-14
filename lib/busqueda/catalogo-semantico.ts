@@ -8,6 +8,11 @@ export type ResultadoBusqueda = {
 /** Por debajo de esto, un paquete no se considera relevante (Regla 4 de H-05). Única fuente de verdad: quien llame a buscar_paquetes_semanticos debe reutilizar esta constante, no hardcodear el umbral. */
 export const UMBRAL_SIMILITUD = 0.5;
 
+/** Descarta los candidatos por debajo del umbral de relevancia (C1, Regla 1). */
+export function filtrarRelevantes(candidatos: ResultadoBusqueda[]): ResultadoBusqueda[] {
+  return candidatos.filter((candidato) => candidato.similitud >= UMBRAL_SIMILITUD);
+}
+
 /** Ordena primero los paquetes de la vertical mencionada, sin excluir el resto (C2). */
 export function priorizarResultados(
   candidatos: ResultadoBusqueda[],
