@@ -123,6 +123,64 @@ describe("leerSitemap", () => {
     expect(resultado.contenido ?? "").not.toContain("contenidoPrivado");
     rmSync(raiz, { recursive: true, force: true });
   });
+
+  for (const directorio of ["public", "app"]) {
+    it(`rechaza un directorio ${directorio} enlazado fuera del proyecto`, (context) => {
+      const raiz = mkdtempSync(path.join(os.tmpdir(), "taskflow-assets-sitemap-directorio-"));
+      const proyecto = path.join(raiz, "proyecto");
+      const fuera = path.join(raiz, "fuera");
+      try {
+        mkdirSync(proyecto);
+        mkdirSync(fuera);
+        writeFileSync(path.join(fuera, directorio === "public" ? "sitemap.xml" : "sitemap.ts"), "privado");
+        try {
+          symlinkSync(fuera, path.join(proyecto, directorio), "junction");
+        } catch {
+          context.skip();
+          return;
+        }
+        expect(leerSitemap(proyecto)).toEqual({ fuente: null, contenido: null });
+      } finally {
+        rmSync(raiz, { recursive: true, force: true });
+      }
+    });
+  }
+
+  it("no permite que app/sitemap.ts enlace a otro archivo de app/", (context) => {
+    const raiz = mkdtempSync(path.join(os.tmpdir(), "taskflow-assets-sitemap-app-"));
+    try {
+      const app = path.join(raiz, "app");
+      mkdirSync(app);
+      writeFileSync(path.join(app, "privado.ts"), "privado");
+      try {
+        symlinkSync("privado.ts", path.join(app, "sitemap.ts"), "file");
+      } catch {
+        context.skip();
+        return;
+      }
+      expect(leerSitemap(raiz)).toEqual({ fuente: null, contenido: null });
+    } finally {
+      rmSync(raiz, { recursive: true, force: true });
+    }
+  });
+
+  it("permite un sitemap XML enlazado dentro de public/", (context) => {
+    const raiz = mkdtempSync(path.join(os.tmpdir(), "taskflow-assets-sitemap-public-"));
+    try {
+      const publicDir = path.join(raiz, "public");
+      mkdirSync(publicDir);
+      writeFileSync(path.join(publicDir, "mapa.xml"), "<urlset/>");
+      try {
+        symlinkSync("mapa.xml", path.join(publicDir, "sitemap.xml"), "file");
+      } catch {
+        context.skip();
+        return;
+      }
+      expect(leerSitemap(raiz)).toEqual({ fuente: "public/sitemap.xml", contenido: "<urlset/>" });
+    } finally {
+      rmSync(raiz, { recursive: true, force: true });
+    }
+  });
 });
 
 describe("contarAssetsPorTipo", () => {

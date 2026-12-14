@@ -116,11 +116,11 @@ export function listarAssets(root: string, carpeta: string, limite: number): Ass
 }
 
 export function leerSitemap(root: string): ResultadoSitemap {
-  const rutaSitemapXml = resolverArchivoAutorizado(path.join(root, "public"), "sitemap.xml");
+  const rutaSitemapXml = resolverArchivoAutorizado(root, "public", "sitemap.xml");
   if (rutaSitemapXml) {
     return { fuente: "public/sitemap.xml", contenido: readFileSync(rutaSitemapXml, "utf-8") };
   }
-  const rutaSitemapTs = resolverArchivoAutorizado(path.join(root, "app"), "sitemap.ts");
+  const rutaSitemapTs = resolverArchivoAutorizado(root, "app", "sitemap.ts");
   if (rutaSitemapTs) {
     return { fuente: "app/sitemap.ts", contenido: readFileSync(rutaSitemapTs, "utf-8") };
   }
@@ -136,18 +136,35 @@ function existeArchivo(ruta: string): boolean {
 }
 
 /**
- * Resuelve `nombreArchivo` dentro de `directorioBase` y devuelve su ruta solo si
- * existe y su destino real (resolviendo symlinks) sigue dentro de `directorioBase`.
- * `statSync`/`readFileSync` siguen symlinks: sin esta comprobación, un symlink
- * dentro de `public/` (o `app/`) que apunte afuera filtraría contenido privado
- * al cliente MCP (hallazgo de revisión, mismo riesgo que en resolverDentroDePublic).
+ * Confina el XML a public/ y la excepción de app/ al archivo sitemap.ts exacto.
+ * Los directorios autorizados no pueden ser symlinks a otra ubicación.
  */
-function resolverArchivoAutorizado(directorioBase: string, nombreArchivo: string): string | null {
+function resolverArchivoAutorizado(
+  root: string,
+  directorio: "public" | "app",
+  nombreArchivo: string,
+): string | null {
+  const directorioBase = path.join(root, directorio);
   const destino = path.join(directorioBase, nombreArchivo);
-  if (!existeArchivo(destino) || !estaDentroDe(directorioBase, destino)) {
+  if (!existeArchivo(destino)) {
     return null;
   }
-  return destino;
+  try {
+    const baseEsperada = path.join(realpathSync(root), directorio);
+    if (realpathSync(directorioBase) !== baseEsperada) {
+      return null;
+    }
+    const destinoReal = realpathSync(destino);
+    const autorizado = directorio === "app"
+      ? destinoReal === path.join(baseEsperada, nombreArchivo)
+      : estaDentroDe(baseEsperada, destinoReal);
+    if (!autorizado) {
+      return null;
+    }
+    return destinoReal;
+  } catch {
+    return null;
+  }
 }
 
 export function contarAssetsPorTipo(root: string): Record<TipoAsset, number> {
