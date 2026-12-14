@@ -5,16 +5,16 @@ export const Destino = z.enum(["tmec", "fda", "senasica"]);
 export type Destino = z.infer<typeof Destino>;
 
 export const CertificadoFitosanitario = z.object({
-  numero: z.string().min(1),
+  numero: z.string().trim().min(1),
   fechaVencimiento: z.string().datetime(),
 });
 export type CertificadoFitosanitario = z.infer<typeof CertificadoFitosanitario>;
 
 export const Expediente = z.object({
-  loteId: z.string().min(1),
+  loteId: z.string().trim().min(1),
   destino: Destino,
   certificadoFitosanitario: CertificadoFitosanitario.nullable(),
-  documentos: z.array(z.string().min(1)),
+  documentos: z.array(z.string().trim().min(1)),
 });
 export type Expediente = z.infer<typeof Expediente>;
 
@@ -61,6 +61,11 @@ export function certificadoVencidoOFaltante(
   expediente: Expediente,
   ahora: Date,
 ): "certificado_faltante" | "certificado_vencido" | null {
+  if (Number.isNaN(ahora.getTime())) {
+    // Fail-closed: con NaN, cualquier comparación (<=) da `false` y el certificado
+    // vencido se trataría como vigente. Mejor rechazar que aprobar en silencio.
+    throw new ExpedienteInvalidoError("la fecha de referencia ('ahora') no es válida");
+  }
   if (expediente.certificadoFitosanitario === null) {
     return "certificado_faltante";
   }

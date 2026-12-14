@@ -6,7 +6,12 @@ export type MotivoEscalacion = z.infer<typeof MotivoEscalacion>;
 
 export const SenalesConversacion = z.object({
   precioPropuestoUSD: z.number().positive().finite().nullable(),
-  rangoPermitidoUSD: z.object({ desde: z.number().positive().finite(), hasta: z.number().positive().finite() }).nullable(),
+  rangoPermitidoUSD: z
+    .object({ desde: z.number().positive().finite(), hasta: z.number().positive().finite() })
+    .refine((rango) => rango.desde <= rango.hasta, {
+      message: "desde no puede ser mayor que hasta",
+    })
+    .nullable(),
   licenciaAMedidaSolicitada: z.boolean(),
 });
 export type SenalesConversacion = z.infer<typeof SenalesConversacion>;
@@ -35,14 +40,25 @@ export function evaluarEscalacion(entrada: unknown): MotivoEscalacion | null {
   return null;
 }
 
-export type ResultadoAsignacion =
-  | { asignado: true; canal: string; tiempoRespuestaHoras: number }
-  | { asignado: false };
+export const ResultadoAsignacion = z.discriminatedUnion("asignado", [
+  z.object({
+    asignado: z.literal(true),
+    canal: z.string().trim().min(1),
+    tiempoRespuestaHoras: z.number().positive().finite(),
+  }),
+  z.object({ asignado: z.literal(false) }),
+]);
+export type ResultadoAsignacion = z.infer<typeof ResultadoAsignacion>;
 
-/** Nunca deja al visitante sin respuesta (Regla 2, C2/C3). */
-export function mensajeSiguientePaso(resultado: ResultadoAsignacion): string {
-  if (resultado.asignado) {
-    return `Te pusimos en contacto con una persona de nuestro equipo por ${resultado.canal}. Tiempo de respuesta estimado: ${resultado.tiempoRespuestaHoras} horas.`;
+/**
+ * Nunca deja al visitante sin respuesta (Regla 2, C2/C3). Valida con Zod en runtime porque
+ * `resultado` viene de `asignarYNotificarHumano` (disponibilidad real del equipo, Regla 3):
+ * un canal o tiempo corrupto no debe mostrarse al visitante tal cual.
+ */
+export function mensajeSiguientePaso(resultado: unknown): string {
+  const datos = ResultadoAsignacion.parse(resultado);
+  if (datos.asignado) {
+    return `Te pusimos en contacto con una persona de nuestro equipo por ${datos.canal}. Tiempo de respuesta estimado: ${datos.tiempoRespuestaHoras} horas.`;
   }
   return "En este momento no tenemos a nadie disponible. Dejanos tus datos de contacto y te escribimos apenas alguien del equipo esté libre.";
 }

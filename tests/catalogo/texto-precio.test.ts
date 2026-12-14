@@ -31,4 +31,16 @@ describe("textoPrecio", () => {
       "Cotización según alcance",
     );
   });
+
+  it("nunca muestra una cifra para Implementación aunque tenga precioDesde/precioHasta cargados (hueco de mutación: solo chequear null no basta)", () => {
+    expect(textoPrecio({ escalon: "implementacion", precioDesde: 1000, precioHasta: 5000, moneda: "USD" })).toBe(
+      "Cotización según alcance",
+    );
+  });
+
+  it("nunca muestra una cifra para Licencia aunque tenga precioDesde/precioHasta cargados (hueco de mutación: solo chequear null no basta)", () => {
+    expect(textoPrecio({ escalon: "licencia", precioDesde: 1000, precioHasta: 5000, moneda: "USD" })).toBe(
+      "Cotización según alcance",
+    );
+  });
 });

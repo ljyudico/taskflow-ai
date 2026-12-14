@@ -58,6 +58,38 @@ describe("construirOrden", () => {
     );
   });
 
+  it("rechaza un email inválido aislado, con nombre y empresa válidos (hueco de mutación: el test anterior usaba nombre:'A', inválido por sí solo, y enmascaraba si se quitara el .email())", () => {
+    const linea: LineaCarrito = { paquete: crearPaquete(), cantidad: 1, subtotal: 100 };
+
+    expect(() =>
+      construirOrden([linea], { nombre: "Ana Pérez", email: "no-es-email", empresa: "Empresa SA" }),
+    ).toThrow(ContactoInvalidoError);
+  });
+
+  it("rechaza una empresa inválida aislada, con nombre y email válidos (nunca probado antes)", () => {
+    const linea: LineaCarrito = { paquete: crearPaquete(), cantidad: 1, subtotal: 100 };
+
+    expect(() =>
+      construirOrden([linea], { nombre: "Ana Pérez", email: "ana@empresa.com", empresa: "A" }),
+    ).toThrow(ContactoInvalidoError);
+  });
+
+  it("rechaza un nombre de solo espacios, aunque cumpla el largo mínimo (boundary: min(2) no detecta texto vacío)", () => {
+    const linea: LineaCarrito = { paquete: crearPaquete(), cantidad: 1, subtotal: 100 };
+
+    expect(() =>
+      construirOrden([linea], { nombre: "   ", email: "ana@empresa.com", empresa: "Empresa SA" }),
+    ).toThrow(ContactoInvalidoError);
+  });
+
+  it("rechaza una empresa de solo espacios, aunque cumpla el largo mínimo (boundary: min(2) no detecta texto vacío)", () => {
+    const linea: LineaCarrito = { paquete: crearPaquete(), cantidad: 1, subtotal: 100 };
+
+    expect(() =>
+      construirOrden([linea], { nombre: "Ana Pérez", email: "ana@empresa.com", empresa: "   " }),
+    ).toThrow(ContactoInvalidoError);
+  });
+
   it("calcula el total orientativo igual que totalCarrito: solo suma líneas con precio fijo (C5)", () => {
     const sprint: LineaCarrito = { paquete: crearPaquete(), cantidad: 1, subtotal: 100 };
     const licencia: LineaCarrito = {
@@ -75,5 +107,22 @@ describe("construirOrden", () => {
 
     expect(orden.totalOrientativo).toBe(100);
     expect(orden.items).toHaveLength(2);
+  });
+
+  it("suma 2 líneas con precio fijo en el total orientativo, no solo la primera", () => {
+    const sprint1: LineaCarrito = { paquete: crearPaquete(), cantidad: 1, subtotal: 100 };
+    const sprint2: LineaCarrito = {
+      paquete: crearPaquete({
+        id: "33333333-4333-4333-8333-333333333333",
+        nombre: "Sprint de diagnóstico Finanzas/Fiscal",
+        vertical: "finanzas_fiscal",
+      }),
+      cantidad: 1,
+      subtotal: 150,
+    };
+
+    const orden = construirOrden([sprint1, sprint2], contactoValido());
+
+    expect(orden.totalOrientativo).toBe(250);
   });
 });

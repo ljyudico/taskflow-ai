@@ -6,6 +6,6 @@ export async function ejecutarHerramienta<T>(accion: () => Promise<T>): Promise<
     return { ok: true, data: await accion() };
   } catch (error) {
     const mensaje = error instanceof Error ? error.message : String(error);
-    return { ok: false, error: mensaje };
+    return { ok: false, error: mensaje || "Error desconocido" };
   }
 }

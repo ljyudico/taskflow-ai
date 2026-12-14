@@ -35,6 +35,16 @@ describe("validarLote", () => {
     expect(() => validarLote(datos)).toThrow(LoteInvalidoError);
   });
 
+  it("rechaza un monto Infinity, -Infinity o NaN, no solo no-numérico (hueco de mutación: un chequeo de typeof pasaría igual)", () => {
+    const conInfinito = [mov("m1", "banco", "REF-1", Infinity)];
+    const conMenosInfinito = [mov("m1", "banco", "REF-1", -Infinity)];
+    const conNaN = [mov("m1", "banco", "REF-1", Number.NaN)];
+
+    expect(() => validarLote(conInfinito)).toThrow(LoteInvalidoError);
+    expect(() => validarLote(conMenosInfinito)).toThrow(LoteInvalidoError);
+    expect(() => validarLote(conNaN)).toThrow(LoteInvalidoError);
+  });
+
   it("rechaza una fecha que no es ISO (C6)", () => {
     const datos = [{ id: "m1", fuente: "banco", referencia: "REF-1", monto: 100, fecha: "ayer" }];
 
@@ -79,6 +89,13 @@ describe("detectarDescuadres", () => {
 
   it("no marca descuadre cuando los montos distintos son de la misma fuente, no de fuentes distintas (Regla 1)", () => {
     const movimientos = [mov("m1", "banco", "REF-1", 100), mov("m2", "banco", "REF-1", 150)];
+
+    expect(detectarDescuadres(movimientos)).toEqual([]);
+  });
+
+  it("no marca descuadre cuando la diferencia es justo la tolerancia (ruido de punto flotante no debe hacerla 'superar')", () => {
+    // 100.01 - 100 en punto flotante IEEE-754 da 0.010000000000005115, no 0.01 exacto.
+    const movimientos = [mov("m1", "banco", "REF-1", 100), mov("m2", "sat", "REF-1", 100.01)];
 
     expect(detectarDescuadres(movimientos)).toEqual([]);
   });
@@ -132,6 +149,18 @@ describe("detectarFueraDePatron", () => {
 
     expect(detectarFueraDePatron(movimientos)).toEqual([]);
   });
+
+  it("marca un monto negativo atípico usando su valor absoluto (hueco de mutación: sin Math.abs(), un outlier negativo no se detectaría)", () => {
+    const movimientos = [
+      mov("m1", "banco", "REF-1", 100),
+      mov("m2", "banco", "REF-2", 100),
+      mov("m3", "banco", "REF-3", -1000),
+    ];
+
+    const anomalias = detectarFueraDePatron(movimientos);
+
+    expect(anomalias.map((a) => a.movimientoId)).toEqual(["m3"]);
+  });
 });
 
 describe("detectarAnomalias", () => {
@@ -182,6 +211,15 @@ describe("filtrarAnomaliasDescartadas", () => {
   it("no filtra una anomalía del mismo tipo pero distinta referencia", () => {
     const anomalias = [
       Anomalia.parse({ movimientoId: "m2", referencia: "REF-9", tipo: "duplicado", regla: "misma referencia y monto" }),
+    ];
+    const descartados = [PatronDescartado.parse({ tipo: "duplicado", referencia: "REF-1" })];
+
+    expect(filtrarAnomaliasDescartadas(anomalias, descartados)).toEqual(anomalias);
+  });
+
+  it("no filtra una anomalía con la misma referencia pero distinto tipo (hueco de mutación: una clave que solo usara `referencia` pasaría igual el test anterior)", () => {
+    const anomalias = [
+      Anomalia.parse({ movimientoId: "m2", referencia: "REF-1", tipo: "fuera_de_patron", regla: "monto atípico" }),
     ];
     const descartados = [PatronDescartado.parse({ tipo: "duplicado", referencia: "REF-1" })];
 

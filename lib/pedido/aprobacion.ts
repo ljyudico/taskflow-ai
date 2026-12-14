@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { ItemOrden } from "@/lib/pedido/orden";
-import { TransicionInvalidaError } from "@/lib/pedido/errores";
+import { TransicionInvalidaError, FechaInvalidaError } from "@/lib/pedido/errores";
 
 // Ciclo de vida completo de la orden (H-09). Reemplaza al EstadoOrden de
 // lib/pedido/orden.ts (literal único "pendiente_contacto") el día que H-03 se
@@ -35,12 +35,15 @@ export type ResultadoAprobacion = z.infer<typeof ResultadoAprobacion>;
 
 export function aprobarOrden(estadoActual: EstadoOrden, ahora: Date): ResultadoAprobacion {
   asegurarPendienteAprobacion(estadoActual);
+  if (Number.isNaN(ahora.getTime())) {
+    throw new FechaInvalidaError();
+  }
   return { estado: "aprobada", aprobadaEn: ahora.toISOString() };
 }
 
 export const ResultadoRechazo = z.object({
   estado: z.literal("rechazada"),
-  motivo: z.string().min(1).nullable(),
+  motivo: z.string().trim().min(1).nullable(),
 });
 export type ResultadoRechazo = z.infer<typeof ResultadoRechazo>;
 

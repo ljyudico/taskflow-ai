@@ -4,9 +4,9 @@ import { totalCarrito, type LineaCarrito } from "@/lib/carrito/carrito";
 import { CarritoVacioError, ContactoInvalidoError } from "@/lib/pedido/errores";
 
 export const DatosContacto = z.object({
-  nombre: z.string().min(2).max(120),
+  nombre: z.string().trim().min(2).max(120),
   email: z.string().email(),
-  empresa: z.string().min(2).max(120),
+  empresa: z.string().trim().min(2).max(120),
 });
 export type DatosContacto = z.infer<typeof DatosContacto>;
 

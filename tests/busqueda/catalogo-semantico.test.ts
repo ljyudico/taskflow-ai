@@ -3,6 +3,7 @@ import {
   filtrarRelevantes,
   priorizarResultados,
   formatearResultadosBusqueda,
+  filtrarPorUmbral,
   UMBRAL_SIMILITUD,
   type ResultadoBusqueda,
 } from "@/lib/busqueda/catalogo-semantico";
@@ -57,6 +58,30 @@ describe("filtrarRelevantes", () => {
   });
 });
 
+describe("filtrarPorUmbral", () => {
+  it("descarta candidatos por debajo de UMBRAL_SIMILITUD (Regla 4) — hoy ninguna función del archivo lo aplicaba", () => {
+    const relevante = crearResultado({ similitud: 0.72 });
+    const irrelevante = crearResultado({
+      paquete: crearPaquete({ id: "22222222-2222-4222-8222-222222222222" }),
+      similitud: 0.3,
+    });
+
+    expect(filtrarPorUmbral([relevante, irrelevante])).toEqual([relevante]);
+  });
+
+  it("conserva un candidato exactamente en el umbral (>= , no >)", () => {
+    const enElUmbral = crearResultado({ similitud: UMBRAL_SIMILITUD });
+
+    expect(filtrarPorUmbral([enElUmbral])).toEqual([enElUmbral]);
+  });
+
+  it("acepta un umbral explícito distinto al default, sin obligar a usar la constante", () => {
+    const resultado = crearResultado({ similitud: 0.2 });
+
+    expect(filtrarPorUmbral([resultado], 0.1)).toEqual([resultado]);
+  });
+});
+
 describe("priorizarResultados", () => {
   it("prioriza los paquetes de la vertical mencionada manteniendo el resto (C2)", () => {
     const manufactura = crearResultado({
@@ -91,6 +116,32 @@ describe("priorizarResultados", () => {
     const resultado = priorizarResultados([finanzas], "manufactura");
 
     expect(resultado).toEqual([finanzas]);
+  });
+
+  it("con 2 o más candidatos en el grupo priorizado, los ordena por similitud descendente (orden secundario, hueco de mutación: con 1 solo candidato por grupo no se ejercitaba)", () => {
+    const manufacturaBaja = crearResultado({
+      paquete: crearPaquete({ id: "11111111-1111-4111-8111-111111111111", vertical: "manufactura" }),
+      similitud: 0.55,
+    });
+    const manufacturaAlta = crearResultado({
+      paquete: crearPaquete({ id: "22222222-2222-4222-8222-222222222222", vertical: "manufactura" }),
+      similitud: 0.9,
+    });
+    const agroindustriaAlta = crearResultado({
+      paquete: crearPaquete({ id: "33333333-3333-4333-8333-333333333333", vertical: "agroindustria" }),
+      similitud: 0.95,
+    });
+    const agroindustriaBaja = crearResultado({
+      paquete: crearPaquete({ id: "44444444-4444-4444-8444-444444444444", vertical: "agroindustria" }),
+      similitud: 0.6,
+    });
+
+    const resultado = priorizarResultados(
+      [manufacturaBaja, agroindustriaAlta, manufacturaAlta, agroindustriaBaja],
+      "manufactura",
+    );
+
+    expect(resultado).toEqual([manufacturaAlta, manufacturaBaja, agroindustriaAlta, agroindustriaBaja]);
   });
 
   it("sin vertical prioritaria, no reordena los candidatos", () => {

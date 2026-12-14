@@ -2,14 +2,14 @@ import { z } from "zod";
 import { TelemetriaInvalidaError } from "@/lib/diagnostico/errores";
 
 export const LecturaSensor = z.object({
-  sensorId: z.string().min(1),
+  sensorId: z.string().trim().min(1),
   valor: z.number().finite(),
   timestamp: z.string().datetime(),
 });
 export type LecturaSensor = z.infer<typeof LecturaSensor>;
 
 export const TelemetriaLinea = z.object({
-  lineaId: z.string().min(1),
+  lineaId: z.string().trim().min(1),
   lecturas: z.array(LecturaSensor),
 });
 export type TelemetriaLinea = z.infer<typeof TelemetriaLinea>;
