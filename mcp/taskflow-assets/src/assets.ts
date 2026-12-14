@@ -52,6 +52,26 @@ function clasificarTipo(nombreArchivo: string): TipoAsset {
 }
 
 /**
+ * true si `destino` (resuelto a su destino real, siguiendo symlinks) sigue dentro de
+ * `base` (también resuelta). Única fuente de verdad para la defensa contra symlinks
+ * que escapan de un directorio autorizado — usada tanto para carpetas (resolverDentroDePublic)
+ * como para archivos individuales (resolverArchivoAutorizado).
+ */
+function estaDentroDe(base: string, destino: string): boolean {
+  const baseReal = realpathSync(base);
+  const destinoReal = existeRuta(destino) ? realpathSync(destino) : destino;
+  const relativo = path.relative(baseReal, destinoReal);
+  return !relativo.startsWith("..") && !path.isAbsolute(relativo);
+}
+
+// Riesgo residual conocido (hallazgo de revisión de seguridad): existe una ventana
+// check-then-use entre esta validación y el readFileSync/readdirSync posterior — si algo
+// reemplaza el archivo/symlink en ese intervalo exacto, la validación no lo detectaría.
+// No se mitiga aquí: requiere abrir con el mismo file descriptor usado para resolver (no
+// trivial multiplataforma con la API sync de node:fs) y el servidor es de uso local/dev,
+// no expuesto a un atacante con escritura concurrente en el filesystem del host.
+
+/**
  * Resuelve `carpeta` dentro de `<root>/public` y lanza RutaFueraDePublicError
  * si el resultado normalizado sale de esa carpeta.
  */
@@ -65,10 +85,7 @@ function resolverDentroDePublic(root: string, carpeta: string): string {
   // Defensa en profundidad: la comprobación anterior es léxica y no detecta un
   // symlink dentro de public/ que apunte fuera. Se resuelve el destino real y
   // se repite la misma comprobación contra la raíz real de public/.
-  const raizPublicReal = realpathSync(raizPublic);
-  const destinoReal = existeRuta(destino) ? realpathSync(destino) : destino;
-  const relativoReal = path.relative(raizPublicReal, destinoReal);
-  if (relativoReal.startsWith("..") || path.isAbsolute(relativoReal)) {
+  if (!estaDentroDe(raizPublic, destino)) {
     throw new RutaFueraDePublicError(carpeta);
   }
   return destino;
@@ -127,13 +144,7 @@ function existeArchivo(ruta: string): boolean {
  */
 function resolverArchivoAutorizado(directorioBase: string, nombreArchivo: string): string | null {
   const destino = path.join(directorioBase, nombreArchivo);
-  if (!existeArchivo(destino)) {
-    return null;
-  }
-  const baseReal = realpathSync(directorioBase);
-  const destinoReal = realpathSync(destino);
-  const relativo = path.relative(baseReal, destinoReal);
-  if (relativo.startsWith("..") || path.isAbsolute(relativo)) {
+  if (!existeArchivo(destino) || !estaDentroDe(directorioBase, destino)) {
     return null;
   }
   return destino;

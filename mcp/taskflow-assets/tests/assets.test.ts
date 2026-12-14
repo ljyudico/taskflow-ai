@@ -83,7 +83,7 @@ describe("leerSitemap", () => {
     expect(resultado.contenido).toBeNull();
   });
 
-  it("no sigue un symlink en public/sitemap.xml que apunte fuera de public/ (hallazgo de revisión: statSync/readFileSync siguen symlinks)", () => {
+  it("no sigue un symlink en public/sitemap.xml que apunte fuera de public/ (hallazgo de revisión: statSync/readFileSync siguen symlinks)", (context) => {
     const raiz = mkdtempSync(path.join(os.tmpdir(), "taskflow-assets-sitemap-symlink-"));
     const archivoPrivado = path.join(raiz, "secreto.xml");
     const publicDir = path.join(raiz, "proyecto", "public");
@@ -92,14 +92,34 @@ describe("leerSitemap", () => {
       mkdirSync(publicDir, { recursive: true });
       symlinkSync(archivoPrivado, path.join(publicDir, "sitemap.xml"), "file");
     } catch {
-      // Crear symlinks puede requerir privilegios elevados en Windows;
-      // si el entorno no lo permite, esta prueba no aplica.
+      // Crear symlinks puede requerir privilegios elevados en Windows; si el entorno no lo
+      // permite, se omite explícitamente (no en silencio) para que quede visible en el reporte.
       rmSync(raiz, { recursive: true, force: true });
+      context.skip();
       return;
     }
     const resultado = leerSitemap(path.join(raiz, "proyecto"));
     expect(resultado.fuente).not.toBe("public/sitemap.xml");
     expect(resultado.contenido ?? "").not.toContain("contenido-privado");
+    rmSync(raiz, { recursive: true, force: true });
+  });
+
+  it("no sigue un symlink en el fallback app/sitemap.ts que apunte fuera de app/ (mismo hallazgo, segundo call site)", (context) => {
+    const raiz = mkdtempSync(path.join(os.tmpdir(), "taskflow-assets-sitemap-fallback-symlink-"));
+    const archivoPrivado = path.join(raiz, "secreto.ts");
+    const appDir = path.join(raiz, "proyecto", "app");
+    try {
+      writeFileSync(archivoPrivado, "export const contenidoPrivado = true;");
+      mkdirSync(appDir, { recursive: true });
+      symlinkSync(archivoPrivado, path.join(appDir, "sitemap.ts"), "file");
+    } catch {
+      rmSync(raiz, { recursive: true, force: true });
+      context.skip();
+      return;
+    }
+    const resultado = leerSitemap(path.join(raiz, "proyecto"));
+    expect(resultado.fuente).not.toBe("app/sitemap.ts");
+    expect(resultado.contenido ?? "").not.toContain("contenidoPrivado");
     rmSync(raiz, { recursive: true, force: true });
   });
 });
