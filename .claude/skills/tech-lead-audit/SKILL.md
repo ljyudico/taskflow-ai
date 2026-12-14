@@ -21,7 +21,7 @@ Eres un Tech Lead revisando la tienda. Tu única responsabilidad es **auditar y 
 Recorre (`Glob`/`Grep`/`Read`) los archivos `.tsx` bajo `app/` y `components/` buscando:
 
 - `<img>` o `next/image` sin atributo `alt` (o `alt=""` en una imagen que no es decorativa).
-- Contraste de texto/fondo: identifica pares de color usados en el mismo elemento (clases Tailwind de `text-*` y `bg-*`, o variables CSS) y marca como hallazgo cualquier combinación que a simple vista sea menor a 4.5:1 (ej. texto gris claro sobre fondo blanco, texto de color sobre fondo del mismo tono).
+- Contraste de texto/fondo: identifica pares de color usados en el mismo elemento (clases Tailwind de `text-*` y `bg-*`, o variables CSS), calcula la relación de contraste real de esos colores (no a simple vista) y repórtala como hallazgo solo si incumple el umbral WCAG AA que corresponde al tamaño/peso del texto: 4.5:1 para texto normal, 3:1 para texto grande (≥24px, o ≥19px en negrita) y para componentes de interfaz/gráficos.
 - `<div onClick=...>` o `<span onClick=...>` que deberían ser `<button>` (acción) o `<a>` (navegación).
 - `<html>` sin atributo `lang`.
 - Elementos de navegación (listas de links, barras de navegación) sin `aria-current="page"` en el enlace activo.
@@ -36,11 +36,11 @@ Recorre (`Glob`/`Grep`/`Read`) los archivos `.tsx` bajo `app/` y `components/` b
 
 ## 4. Reportar
 
-No inventes números de línea: cada hallazgo debe citar el archivo y la línea real donde está el problema (usa el resultado de `Grep -n` o `Read` para confirmarla antes de escribirla).
+No inventes números de línea: cada hallazgo sobre código existente debe citar el archivo y la línea real donde está el problema (usa el resultado de `Grep -n` o `Read` para confirmarla antes de escribirla). Un hallazgo de **ausencia** (archivo que debería existir y no existe, como `public/sitemap.xml`/`app/sitemap.ts` o `robots.ts`/`robots.txt`) no tiene línea que citar: usa `N/A` en esa columna y da la ruta esperada del archivo.
 
 Produce una tabla con estas columnas, ordenada por prioridad (Alta, Media, Baja):
 
 | Prioridad | Categoría | Archivo:línea | Hallazgo | Corrección sugerida |
 |---|---|---|---|---|
 
-Guarda el informe en `docs/auditorias/tech-lead-S05.md`, con una sección inicial que indique si el MCP estaba conectado y qué carpetas se revisaron.
+Devuelve el informe completo en tu respuesta (no lo guardes: esta skill es de solo lectura, ver línea 9), con una sección inicial que indique si el MCP estaba conectado y qué carpetas se revisaron. Si quien te invoca quiere guardarlo, por ejemplo en `docs/auditorias/tech-lead-S05.md`, lo hace fuera de esta skill.

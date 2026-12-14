@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import {
@@ -81,6 +81,26 @@ describe("leerSitemap", () => {
     const resultado = leerSitemap(ROOT_SIN_NINGUN_SITEMAP);
     expect(resultado.fuente).toBeNull();
     expect(resultado.contenido).toBeNull();
+  });
+
+  it("no sigue un symlink en public/sitemap.xml que apunte fuera de public/ (hallazgo de revisión: statSync/readFileSync siguen symlinks)", () => {
+    const raiz = mkdtempSync(path.join(os.tmpdir(), "taskflow-assets-sitemap-symlink-"));
+    const archivoPrivado = path.join(raiz, "secreto.xml");
+    const publicDir = path.join(raiz, "proyecto", "public");
+    try {
+      writeFileSync(archivoPrivado, "<contenido-privado/>");
+      mkdirSync(publicDir, { recursive: true });
+      symlinkSync(archivoPrivado, path.join(publicDir, "sitemap.xml"), "file");
+    } catch {
+      // Crear symlinks puede requerir privilegios elevados en Windows;
+      // si el entorno no lo permite, esta prueba no aplica.
+      rmSync(raiz, { recursive: true, force: true });
+      return;
+    }
+    const resultado = leerSitemap(path.join(raiz, "proyecto"));
+    expect(resultado.fuente).not.toBe("public/sitemap.xml");
+    expect(resultado.contenido ?? "").not.toContain("contenido-privado");
+    rmSync(raiz, { recursive: true, force: true });
   });
 });
 

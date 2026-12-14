@@ -99,12 +99,12 @@ export function listarAssets(root: string, carpeta: string, limite: number): Ass
 }
 
 export function leerSitemap(root: string): ResultadoSitemap {
-  const rutaSitemapXml = path.join(root, "public", "sitemap.xml");
-  if (existeArchivo(rutaSitemapXml)) {
+  const rutaSitemapXml = resolverArchivoAutorizado(path.join(root, "public"), "sitemap.xml");
+  if (rutaSitemapXml) {
     return { fuente: "public/sitemap.xml", contenido: readFileSync(rutaSitemapXml, "utf-8") };
   }
-  const rutaSitemapTs = path.join(root, "app", "sitemap.ts");
-  if (existeArchivo(rutaSitemapTs)) {
+  const rutaSitemapTs = resolverArchivoAutorizado(path.join(root, "app"), "sitemap.ts");
+  if (rutaSitemapTs) {
     return { fuente: "app/sitemap.ts", contenido: readFileSync(rutaSitemapTs, "utf-8") };
   }
   return { fuente: null, contenido: null };
@@ -116,6 +116,27 @@ function existeArchivo(ruta: string): boolean {
   } catch {
     return false;
   }
+}
+
+/**
+ * Resuelve `nombreArchivo` dentro de `directorioBase` y devuelve su ruta solo si
+ * existe y su destino real (resolviendo symlinks) sigue dentro de `directorioBase`.
+ * `statSync`/`readFileSync` siguen symlinks: sin esta comprobación, un symlink
+ * dentro de `public/` (o `app/`) que apunte afuera filtraría contenido privado
+ * al cliente MCP (hallazgo de revisión, mismo riesgo que en resolverDentroDePublic).
+ */
+function resolverArchivoAutorizado(directorioBase: string, nombreArchivo: string): string | null {
+  const destino = path.join(directorioBase, nombreArchivo);
+  if (!existeArchivo(destino)) {
+    return null;
+  }
+  const baseReal = realpathSync(directorioBase);
+  const destinoReal = realpathSync(destino);
+  const relativo = path.relative(baseReal, destinoReal);
+  if (relativo.startsWith("..") || path.isAbsolute(relativo)) {
+    return null;
+  }
+  return destino;
 }
 
 export function contarAssetsPorTipo(root: string): Record<TipoAsset, number> {
