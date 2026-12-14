@@ -24,12 +24,12 @@ describe("ejecutarHerramienta", () => {
     expect(resultado).toEqual({ ok: false, error: "fallo de red sin detalle" });
   });
 
-  it("con un Error sin mensaje, devuelve un string vacío en vez de romper (caso borde)", async () => {
+  it("con un Error sin mensaje, cae a un texto genérico en vez de un string vacío sin información", async () => {
     const resultado = await ejecutarHerramienta(async () => {
       throw new Error();
     });
 
-    expect(resultado).toEqual({ ok: false, error: "" });
+    expect(resultado).toEqual({ ok: false, error: "Error desconocido" });
   });
 
   it("con un rechazo null, no lanza y devuelve ok: false (caso borde)", async () => {

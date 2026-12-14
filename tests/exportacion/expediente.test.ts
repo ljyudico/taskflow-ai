@@ -37,6 +37,20 @@ describe("validarShapeExpediente", () => {
   it("rechaza una entrada que no es un objeto", () => {
     expect(() => validarShapeExpediente(null)).toThrow(ExpedienteInvalidoError);
   });
+
+  it("rechaza un loteId de solo espacios, aunque cumpla el largo mínimo (boundary: min(1) no detecta texto vacío)", () => {
+    expect(() => expedienteTmec({ loteId: "   " })).toThrow(ExpedienteInvalidoError);
+  });
+
+  it("rechaza un número de certificado de solo espacios, aunque cumpla el largo mínimo (boundary: min(1) no detecta texto vacío)", () => {
+    expect(() =>
+      expedienteTmec({ certificadoFitosanitario: { numero: "   ", fechaVencimiento: "2027-01-01T00:00:00.000Z" } }),
+    ).toThrow(ExpedienteInvalidoError);
+  });
+
+  it("rechaza un documento de solo espacios en la lista, aunque cumpla el largo mínimo (boundary: min(1) no detecta texto vacío)", () => {
+    expect(() => expedienteTmec({ documentos: ["   ", "factura_comercial"] })).toThrow(ExpedienteInvalidoError);
+  });
 });
 
 describe("documentosFaltantes", () => {
@@ -68,6 +82,18 @@ describe("documentosFaltantes", () => {
     const expediente = expedienteTmec({ destino: "senasica", documentos: ["factura_comercial"] });
 
     expect(documentosFaltantes(expediente)).toEqual(["permiso_senasica"]);
+  });
+
+  it("con documentos: [] para destino fda, devuelve ambos requisitos como faltantes (hueco: solo se probaba con 1 documento presente)", () => {
+    const expediente = expedienteTmec({ destino: "fda", documentos: [] });
+
+    expect(documentosFaltantes(expediente)).toEqual(["registro_fda", "factura_comercial"]);
+  });
+
+  it("con documentos: [] para destino senasica, devuelve ambos requisitos como faltantes (hueco: solo se probaba con 1 documento presente)", () => {
+    const expediente = expedienteTmec({ destino: "senasica", documentos: [] });
+
+    expect(documentosFaltantes(expediente)).toEqual(["permiso_senasica", "factura_comercial"]);
   });
 });
 

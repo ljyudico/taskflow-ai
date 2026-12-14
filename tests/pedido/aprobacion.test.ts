@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import {
   requiereAprobacionHumana,
   determinarEstadoInicial,
   aprobarOrden,
   rechazarOrden,
 } from "@/lib/pedido/aprobacion";
-import { TransicionInvalidaError } from "@/lib/pedido/errores";
+import { TransicionInvalidaError, FechaInvalidaError } from "@/lib/pedido/errores";
 import type { ItemOrden } from "@/lib/pedido/orden";
 
 function itemDe(escalon: ItemOrden["escalon"]): ItemOrden {
@@ -64,6 +65,12 @@ describe("aprobarOrden", () => {
       expect(() => aprobarOrden(estadoActual, new Date())).toThrow(TransicionInvalidaError);
     },
   );
+
+  it("rechaza (no aprueba en silencio) cuando ahora es una Date inválida, en vez de registrar una fecha corrupta", () => {
+    const ahoraInvalida = new Date("fecha-no-valida");
+
+    expect(() => aprobarOrden("pendiente_aprobacion_humana", ahoraInvalida)).toThrow(FechaInvalidaError);
+  });
 });
 
 describe("rechazarOrden", () => {
@@ -80,7 +87,11 @@ describe("rechazarOrden", () => {
   });
 
   it("no acepta un motivo de cadena vacía (debe ser null, no '')", () => {
-    expect(() => rechazarOrden("pendiente_aprobacion_humana", "")).toThrow();
+    expect(() => rechazarOrden("pendiente_aprobacion_humana", "")).toThrow(z.ZodError);
+  });
+
+  it("no acepta un motivo de solo espacios (boundary: min(1) no detecta texto vacío)", () => {
+    expect(() => rechazarOrden("pendiente_aprobacion_humana", "   ")).toThrow(z.ZodError);
   });
 
   it.each(["pendiente_contacto", "aprobada", "rechazada"] as const)(

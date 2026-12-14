@@ -15,6 +15,18 @@ describe("validarPreferencias", () => {
     expect(resultado).toEqual({ vertical: null, escalonInteres: null });
   });
 
+  it("acepta una combinación parcial: vertical definida y escalonInteres aún null (hueco: solo se probaba ambos definidos o ambos null)", () => {
+    const resultado = validarPreferencias({ vertical: "manufactura", escalonInteres: null });
+
+    expect(resultado).toEqual({ vertical: "manufactura", escalonInteres: null });
+  });
+
+  it("acepta una combinación parcial: vertical null y escalonInteres definido (hueco: solo se probaba ambos definidos o ambos null)", () => {
+    const resultado = validarPreferencias({ vertical: null, escalonInteres: "licencia" });
+
+    expect(resultado).toEqual({ vertical: null, escalonInteres: "licencia" });
+  });
+
   it("rechaza una vertical fuera de los enums de H-01 (C5)", () => {
     expect(() => validarPreferencias({ vertical: "logistica", escalonInteres: null })).toThrow(
       PreferenciasInvalidasError,
