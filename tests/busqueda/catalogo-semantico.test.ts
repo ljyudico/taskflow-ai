@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  filtrarRelevantes,
   priorizarResultados,
   formatearResultadosBusqueda,
   filtrarPorUmbral,
@@ -34,6 +35,26 @@ function crearResultado(datos: Partial<ResultadoBusqueda> = {}): ResultadoBusque
 describe("UMBRAL_SIMILITUD", () => {
   it("existe como la única fuente de verdad del umbral declarado en specs/H-05.md (Regla 4)", () => {
     expect(UMBRAL_SIMILITUD).toBe(0.5);
+  });
+});
+
+describe("filtrarRelevantes", () => {
+  it("descarta un candidato por debajo del umbral (0.49 < 0.5) (C1)", () => {
+    const debajo = crearResultado({ similitud: 0.49 });
+
+    expect(filtrarRelevantes([debajo])).toEqual([]);
+  });
+
+  it("conserva un candidato justo en el umbral (0.5 >= 0.5) (C1)", () => {
+    const enElUmbral = crearResultado({ similitud: 0.5 });
+
+    expect(filtrarRelevantes([enElUmbral])).toEqual([enElUmbral]);
+  });
+
+  it("conserva un candidato por encima del umbral (0.72 >= 0.5) (C1)", () => {
+    const encima = crearResultado({ similitud: 0.72 });
+
+    expect(filtrarRelevantes([encima])).toEqual([encima]);
   });
 });
 
