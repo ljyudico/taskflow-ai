@@ -43,7 +43,7 @@ describe("listarAssets", () => {
     );
   });
 
-  it("rechaza un symlink dentro de public/ que apunta fuera", () => {
+  it("rechaza un symlink dentro de public/ que apunta fuera", (context) => {
     const raiz = mkdtempSync(path.join(os.tmpdir(), "taskflow-assets-symlink-"));
     const fuera = path.join(raiz, "fuera");
     const publicDir = path.join(raiz, "proyecto", "public");
@@ -52,9 +52,10 @@ describe("listarAssets", () => {
       mkdirSync(publicDir, { recursive: true });
       symlinkSync(fuera, path.join(publicDir, "enlace"), "junction");
     } catch {
-      // Crear symlinks puede requerir privilegios elevados en Windows;
-      // si el entorno no lo permite, esta prueba no aplica.
+      // Crear symlinks puede requerir privilegios elevados en Windows; si el entorno no lo
+      // permite, se omite explícitamente (no en silencio) para que quede visible en el reporte.
       rmSync(raiz, { recursive: true, force: true });
+      context.skip();
       return;
     }
     expect(() => listarAssets(path.join(raiz, "proyecto"), "enlace", 10)).toThrow(
