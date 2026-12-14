@@ -20,3 +20,10 @@ export class TransicionInvalidaError extends Error {
     this.name = "TransicionInvalidaError";
   }
 }
+
+export class FechaInvalidaError extends Error {
+  constructor() {
+    super("la fecha de referencia ('ahora') no es válida");
+    this.name = "FechaInvalidaError";
+  }
+}

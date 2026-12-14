@@ -39,6 +39,31 @@ export function agregarAlCarrito(carrito: Carrito, paquete: Paquete, cantidad = 
   return { items: [...carrito.items, { paqueteId: paquete.id, cantidad }] };
 }
 
+/** Quita la línea del paqueteId indicado; idempotente si no estaba (Regla 7, H-02). */
+export function quitarDelCarrito(carrito: Carrito, paqueteId: string): Carrito {
+  return { items: carrito.items.filter((item) => item.paqueteId !== paqueteId) };
+}
+
+/**
+ * Cambia la cantidad de una línea existente; cantidad <= 0 la elimina en vez de dejarla
+ * con una cantidad inválida (Regla 7, H-02: el carrito nunca contiene líneas con cantidad <= 0).
+ */
+export function actualizarCantidadEnCarrito(carrito: Carrito, paqueteId: string, cantidad: number): Carrito {
+  if (cantidad <= 0) {
+    return quitarDelCarrito(carrito, paqueteId);
+  }
+  const resultado = ItemCarrito.shape.cantidad.safeParse(cantidad);
+  if (!resultado.success) {
+    throw new RangeError(`Cantidad inválida (recibido: ${cantidad}): debe ser un entero mayor que 0`);
+  }
+  if (!carrito.items.some((item) => item.paqueteId === paqueteId)) {
+    throw new PaqueteNoEncontradoError(paqueteId);
+  }
+  return {
+    items: carrito.items.map((item) => (item.paqueteId === paqueteId ? { ...item, cantidad } : item)),
+  };
+}
+
 /** Une cada línea del carrito con su paquete actual del catálogo (C1, C2). */
 export function lineasDelCarrito(carrito: Carrito, catalogo: Paquete[]): LineaCarrito[] {
   return carrito.items.map((item) => {

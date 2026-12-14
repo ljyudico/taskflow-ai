@@ -63,6 +63,18 @@ describe("validarTelemetria", () => {
 
     expect(() => validarTelemetria(datos)).toThrow(TelemetriaInvalidaError);
   });
+
+  it("rechaza un lineaId de solo espacios, aunque cumpla el largo mínimo (boundary: min(1) no detecta texto vacío)", () => {
+    const datos = { lineaId: "   ", lecturas: [lectura("temperatura")] };
+
+    expect(() => validarTelemetria(datos)).toThrow(TelemetriaInvalidaError);
+  });
+
+  it("rechaza un sensorId de solo espacios, aunque cumpla el largo mínimo (boundary: min(1) no detecta texto vacío)", () => {
+    const datos = { lineaId: "linea-1", lecturas: [lectura("   ")] };
+
+    expect(() => validarTelemetria(datos)).toThrow(TelemetriaInvalidaError);
+  });
 });
 
 describe("sensoresFaltantes", () => {

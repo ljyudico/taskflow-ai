@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { agregarAlCarrito, lineasDelCarrito, totalCarrito, type Carrito } from "@/lib/carrito/carrito";
+import {
+  agregarAlCarrito,
+  lineasDelCarrito,
+  totalCarrito,
+  quitarDelCarrito,
+  actualizarCantidadEnCarrito,
+  type Carrito,
+} from "@/lib/carrito/carrito";
 import { PaqueteNoDisponibleError, PaqueteNoEncontradoError } from "@/lib/carrito/errores";
 import type { Paquete } from "@/lib/catalogo/paquete";
 
@@ -68,6 +75,79 @@ describe("agregarAlCarrito", () => {
       { paqueteId: p1.id, cantidad: 1 },
       { paqueteId: p2.id, cantidad: 1 },
     ]);
+  });
+});
+
+describe("quitarDelCarrito", () => {
+  it("quita la línea del paquete indicado y deja las demás sin cambios (Regla 7, H-02)", () => {
+    const carrito: Carrito = {
+      items: [
+        { paqueteId: "11111111-1111-1111-1111-111111111111", cantidad: 2 },
+        { paqueteId: "22222222-2222-2222-2222-222222222222", cantidad: 1 },
+      ],
+    };
+
+    const resultado = quitarDelCarrito(carrito, "11111111-1111-1111-1111-111111111111");
+
+    expect(resultado.items).toEqual([{ paqueteId: "22222222-2222-2222-2222-222222222222", cantidad: 1 }]);
+  });
+
+  it("no cambia el carrito si el paqueteId no está presente (idempotente)", () => {
+    const carrito: Carrito = { items: [{ paqueteId: "11111111-1111-1111-1111-111111111111", cantidad: 1 }] };
+
+    const resultado = quitarDelCarrito(carrito, "99999999-9999-9999-9999-999999999999");
+
+    expect(resultado.items).toEqual(carrito.items);
+  });
+});
+
+describe("actualizarCantidadEnCarrito", () => {
+  it("actualiza la cantidad de la línea existente cuando la nueva cantidad es mayor que 0", () => {
+    const carrito: Carrito = { items: [{ paqueteId: "11111111-1111-1111-1111-111111111111", cantidad: 1 }] };
+
+    const resultado = actualizarCantidadEnCarrito(carrito, "11111111-1111-1111-1111-111111111111", 5);
+
+    expect(resultado.items).toEqual([{ paqueteId: "11111111-1111-1111-1111-111111111111", cantidad: 5 }]);
+  });
+
+  it("baja la cantidad a 0 y elimina la línea en vez de dejarla con cantidad <= 0 (Regla 7)", () => {
+    const carrito: Carrito = {
+      items: [
+        { paqueteId: "11111111-1111-1111-1111-111111111111", cantidad: 2 },
+        { paqueteId: "22222222-2222-2222-2222-222222222222", cantidad: 1 },
+      ],
+    };
+
+    const resultado = actualizarCantidadEnCarrito(carrito, "11111111-1111-1111-1111-111111111111", 0);
+
+    expect(resultado.items).toEqual([{ paqueteId: "22222222-2222-2222-2222-222222222222", cantidad: 1 }]);
+  });
+
+  it("una cantidad negativa también elimina la línea (Regla 7: nunca cantidad <= 0)", () => {
+    const carrito: Carrito = { items: [{ paqueteId: "11111111-1111-1111-1111-111111111111", cantidad: 2 }] };
+
+    const resultado = actualizarCantidadEnCarrito(carrito, "11111111-1111-1111-1111-111111111111", -3);
+
+    expect(resultado.items).toEqual([]);
+  });
+
+  it("lanza PaqueteNoEncontradoError si el paqueteId no está en el carrito y la cantidad es positiva", () => {
+    const carrito: Carrito = { items: [] };
+
+    expect(() => actualizarCantidadEnCarrito(carrito, "11111111-1111-1111-1111-111111111111", 2)).toThrow(
+      PaqueteNoEncontradoError,
+    );
+  });
+
+  it("rechaza una cantidad positiva fraccionaria o NaN en vez de aceptarla (mismo contrato que agregarAlCarrito)", () => {
+    const carrito: Carrito = { items: [{ paqueteId: "11111111-1111-1111-1111-111111111111", cantidad: 1 }] };
+
+    expect(() => actualizarCantidadEnCarrito(carrito, "11111111-1111-1111-1111-111111111111", 1.5)).toThrow(
+      RangeError,
+    );
+    expect(() => actualizarCantidadEnCarrito(carrito, "11111111-1111-1111-1111-111111111111", Number.NaN)).toThrow(
+      RangeError,
+    );
   });
 });
 

@@ -5,16 +5,16 @@ export const Destino = z.enum(["tmec", "fda", "senasica"]);
 export type Destino = z.infer<typeof Destino>;
 
 export const CertificadoFitosanitario = z.object({
-  numero: z.string().min(1),
+  numero: z.string().trim().min(1),
   fechaVencimiento: z.string().datetime(),
 });
 export type CertificadoFitosanitario = z.infer<typeof CertificadoFitosanitario>;
 
 export const Expediente = z.object({
-  loteId: z.string().min(1),
+  loteId: z.string().trim().min(1),
   destino: Destino,
   certificadoFitosanitario: CertificadoFitosanitario.nullable(),
-  documentos: z.array(z.string().min(1)),
+  documentos: z.array(z.string().trim().min(1)),
 });
 export type Expediente = z.infer<typeof Expediente>;
 

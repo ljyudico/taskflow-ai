@@ -138,4 +138,17 @@ describe("mensajeSiguientePaso", () => {
     expect(mensaje.length).toBeGreaterThan(0);
     expect(mensaje.toLowerCase()).toContain("contacto");
   });
+
+  it("rechaza un tiempoRespuestaHoras no positivo o no finito en vez de mostrarlo tal cual (Regla 3: nunca inventado, pero tampoco sin validar)", () => {
+    expect(() => mensajeSiguientePaso({ asignado: true, canal: "WhatsApp", tiempoRespuestaHoras: 0 })).toThrow();
+    expect(() => mensajeSiguientePaso({ asignado: true, canal: "WhatsApp", tiempoRespuestaHoras: -4 })).toThrow();
+    expect(() =>
+      mensajeSiguientePaso({ asignado: true, canal: "WhatsApp", tiempoRespuestaHoras: Number.POSITIVE_INFINITY }),
+    ).toThrow();
+  });
+
+  it("rechaza un canal vacío o de solo espacios en vez de mostrar un mensaje sin canal real", () => {
+    expect(() => mensajeSiguientePaso({ asignado: true, canal: "", tiempoRespuestaHoras: 4 })).toThrow();
+    expect(() => mensajeSiguientePaso({ asignado: true, canal: "   ", tiempoRespuestaHoras: 4 })).toThrow();
+  });
 });

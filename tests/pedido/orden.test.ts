@@ -74,6 +74,22 @@ describe("construirOrden", () => {
     ).toThrow(ContactoInvalidoError);
   });
 
+  it("rechaza un nombre de solo espacios, aunque cumpla el largo mínimo (boundary: min(2) no detecta texto vacío)", () => {
+    const linea: LineaCarrito = { paquete: crearPaquete(), cantidad: 1, subtotal: 100 };
+
+    expect(() =>
+      construirOrden([linea], { nombre: "   ", email: "ana@empresa.com", empresa: "Empresa SA" }),
+    ).toThrow(ContactoInvalidoError);
+  });
+
+  it("rechaza una empresa de solo espacios, aunque cumpla el largo mínimo (boundary: min(2) no detecta texto vacío)", () => {
+    const linea: LineaCarrito = { paquete: crearPaquete(), cantidad: 1, subtotal: 100 };
+
+    expect(() =>
+      construirOrden([linea], { nombre: "Ana Pérez", email: "ana@empresa.com", empresa: "   " }),
+    ).toThrow(ContactoInvalidoError);
+  });
+
   it("calcula el total orientativo igual que totalCarrito: solo suma líneas con precio fijo (C5)", () => {
     const sprint: LineaCarrito = { paquete: crearPaquete(), cantidad: 1, subtotal: 100 };
     const licencia: LineaCarrito = {

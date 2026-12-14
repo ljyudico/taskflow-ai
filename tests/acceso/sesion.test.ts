@@ -40,6 +40,28 @@ describe("validarCredenciales", () => {
       expect((error as Error).message).not.toContain("secreta-no-debe-aparecer");
     }
   });
+
+  it("el mensaje de error no incluye el email recibido (Regla 4, misma fuga que con la contraseña)", () => {
+    try {
+      validarCredenciales({ email: "correo-filtrado@ejemplo.test", password: "" });
+      expect.unreachable();
+    } catch (error) {
+      expect(error).toBeInstanceOf(CredencialesInvalidasError);
+      expect((error as Error).message).not.toContain("correo-filtrado@ejemplo.test");
+    }
+  });
+
+  it("rechaza una contraseña de 7 caracteres, justo debajo del mínimo (boundary)", () => {
+    expect(() => validarCredenciales({ email: "ana@ejemplo.test", password: "1234567" })).toThrow(
+      CredencialesInvalidasError,
+    );
+  });
+
+  it("acepta una contraseña de exactamente 8 caracteres, el mínimo permitido (boundary)", () => {
+    const datos = validarCredenciales({ email: "ana@ejemplo.test", password: "12345678" });
+
+    expect(datos.password).toBe("12345678");
+  });
 });
 
 describe("puedeAdministrar", () => {
