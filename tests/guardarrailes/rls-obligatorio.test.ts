@@ -64,4 +64,13 @@ describe("auditarMigracion", () => {
     expect(resultado.ok).toBe(false);
     expect(resultado.tablasSinRls).toEqual(['public."Pedidos"']);
   });
+
+  it("reconoce 'alter table ONLY esquema.tabla enable ...' (modismo de pg_dump, /code-review hallazgo important)", () => {
+    const sql = `
+      create table public.pedidos (id uuid primary key);
+      alter table only public.pedidos enable row level security;
+    `;
+
+    expect(auditarMigracion(sql)).toEqual({ ok: true, tablasSinRls: [] });
+  });
 });

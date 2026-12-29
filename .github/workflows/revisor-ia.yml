@@ -17,7 +17,14 @@ jobs:
     runs-on: ubuntu-latest
     continue-on-error: true
     steps:
+      # ref: la base, NUNCA el head del PR. Si el script se tomara del propio PR,
+      # cualquiera que abra un PR podría editarlo para exfiltrar GOOGLE_API_KEY/
+      # GH_TOKEN antes de que corra (/code-review, hallazgo important). El diff
+      # igual se obtiene completo vía `gh pr diff` (API), sin necesitar el
+      # checkout del PR en el disco.
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
       - uses: actions/setup-node@v5
         with:
           node-version: 22

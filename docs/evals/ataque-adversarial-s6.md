@@ -115,11 +115,42 @@ de array, variables de entorno fijas del workflow, no input libre del PR).
 ## Revisión del revisor IA (`scripts/revisor-ia/revisar-pr.ts`)
 
 Se atacó también el revisor IA no bloqueante. Sin hallazgos CRITICAL/HIGH.
-Un MEDIUM aceptado como trade-off (`pull_request` sin fork, un colaborador
-interno malicioso podría exfiltrar secretos editando el propio script del
-revisor — riesgo ya mitigado al no usar `pull_request_target` y al requerir
-revisión de cambios en `.github/workflows/` y `scripts/revisor-ia/`), y dos
-LOW: diff truncado a 20k caracteres (impacto bajo, el revisor es solo
+
+Un MEDIUM que esta primera ronda había aceptado como trade-off — cualquiera
+que abre un PR podría editar `scripts/revisor-ia/revisar-pr.ts` en ese mismo
+PR para exfiltrar `GOOGLE_API_KEY`/`GH_TOKEN` antes de que el workflow lo
+ejecute, porque `actions/checkout` por defecto trae el código del propio
+PR — una segunda revisión independiente (`/code-review`) lo marcó de nuevo
+como hallazgo `important`, así que "aceptarlo en un doc" no bastaba.
+**Corregido:** `guardarraíl/revisor-ia.yml` ahora hace `checkout` del commit
+base del PR (`github.event.pull_request.base.sha`), nunca del head — el
+script que corre siempre viene de `main`, nunca de la versión que trae el
+PR. El diff para revisar se sigue obteniendo completo vía `gh pr diff`
+(API), que no depende de tener el PR descargado en disco.
+
+Dos LOW: diff truncado a 20k caracteres (impacto bajo, el revisor es solo
 asesorio) y fallos silenciosos del revisor — corregido cambiando el log de
 error a `::warning::` para que aparezca visible en el summary de Actions en
 vez de perderse como texto plano.
+
+## Tercera ronda — `/code-review medium` antes del merge
+
+Antes de decidir el merge del PR, una revisión independiente adicional
+(`/code-review medium`, sobre el diff completo del PR) encontró 2 `important`
+más, ambos corregidos:
+
+- **`RE_ENABLE_RLS` no reconocía `alter table ONLY esquema.tabla enable
+  ...`** (modismo común, típico de salidas de `pg_dump`): "only" se leía
+  como si fuera el nombre de la tabla, así que la tabla real nunca quedaba
+  registrada como protegida — el guardarraíl bloqueaba en falso una
+  migración legítima. Corregido con un `(?:only\s+)?` opcional en el regex,
+  con su prueba.
+- **El guardia anti-symlink comparaba con `startsWith(CARPETA_MIGRACIONES)`
+  sin separador final**: una carpeta hermana como
+  `supabase/migrations-evil/` comparte el mismo prefijo de texto y pasaría
+  el check. Corregido agregando el separador de ruta al final de
+  `CARPETA_MIGRACIONES` antes de comparar.
+
+El MEDIUM de `revisor-ia.yml` (checkout del head del PR) que la segunda
+ronda había aceptado como trade-off también fue el que esta tercera ronda
+volvió a marcar como `important` — ver la sección anterior, ya corregido.

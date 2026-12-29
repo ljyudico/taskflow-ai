@@ -6,10 +6,12 @@
  */
 import { execFileSync } from "node:child_process";
 import { lstatSync, readFileSync, realpathSync } from "node:fs";
-import { resolve } from "node:path";
+import { resolve, sep } from "node:path";
 import { auditarMigracion } from "../../lib/guardarrailes/rls-obligatorio.ts";
 
-const CARPETA_MIGRACIONES = resolve("supabase/migrations");
+// Con el separador al final: sin él, "supabase/migrations-evil" pasaría el
+// startsWith porque comparte el mismo prefijo de texto (/code-review, hallazgo important).
+const CARPETA_MIGRACIONES = resolve("supabase/migrations") + sep;
 
 function ejecutarGit(args: string[]): string {
   return execFileSync("git", args, { encoding: "utf8" });

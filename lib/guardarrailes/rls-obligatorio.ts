@@ -8,7 +8,10 @@ const PARTE = `(?:"[^"]+"|[a-z_][a-z0-9_]*)`;
 const IDENTIFICADOR = `${PARTE}(?:\\.${PARTE})*`;
 
 const RE_CREATE_TABLE = new RegExp(`create\\s+table\\s+(?:if\\s+not\\s+exists\\s+)?(${IDENTIFICADOR})`, "gi");
-const RE_ENABLE_RLS = new RegExp(`alter\\s+table\\s+(${IDENTIFICADOR})\\s+enable\\s+row\\s+level\\s+security`, "gi");
+// "alter table ONLY esquema.tabla enable ..." es un modismo común (típico de pg_dump);
+// sin el "only" opcional, "only" se leía como si fuera el nombre de la tabla y la
+// tabla real nunca quedaba registrada como protegida (/code-review, hallazgo important).
+const RE_ENABLE_RLS = new RegExp(`alter\\s+table\\s+(?:only\\s+)?(${IDENTIFICADOR})\\s+enable\\s+row\\s+level\\s+security`, "gi");
 
 export type ResultadoAuditoriaMigracion = {
   ok: boolean;
