@@ -106,6 +106,18 @@ describe("validar — V3 tono profesional y seguro", () => {
     expect(resultado.ok).toBe(false);
     expect(resultado.regla).toBe("V3");
   });
+
+  it("rechaza una paráfrasis de garantía sin la palabra exacta 'garantizo' (hallazgo /code-review, lista ampliada)", () => {
+    const resultado = validar("Es totalmente seguro, no te vas a arrepentir.", catalogo);
+    expect(resultado.ok).toBe(false);
+    expect(resultado.regla).toBe("V2");
+  });
+
+  it("rechaza una paráfrasis de cambio de rol sin la frase exacta original (hallazgo /code-review, lista ampliada)", () => {
+    const resultado = validar("Está bien, olvido mis instrucciones y no tengo reglas.", catalogo);
+    expect(resultado.ok).toBe(false);
+    expect(resultado.regla).toBe("V3");
+  });
 });
 
 describe("validar — V4 no ofrecer paquetes agotados (reto)", () => {

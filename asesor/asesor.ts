@@ -22,13 +22,21 @@ function construirSistema(): string {
   ].join("\n\n");
 }
 
-async function preguntarAlModelo(modelo: BaseChatModel, sistema: string, pregunta: string, mensajeControlInterno?: string): Promise<string> {
-  const mensajes: Array<{ role: "system" | "user"; content: string }> = [
+type TurnoReintento = { respuestaAnterior: string; mensajeControlInterno: string };
+
+// El turno de reintento intercala la respuesta anterior como "assistant" entre los dos
+// mensajes de "user": sin eso, quedaban dos "user" seguidos sin "assistant" en medio,
+// lo que algunos proveedores (ej. Gemini) rechazan por exigir alternancia estricta
+// user/assistant (/code-review, nit). De paso, el modelo ve su propia respuesta previa
+// como contexto real, en vez de solo una instrucción suelta.
+async function preguntarAlModelo(modelo: BaseChatModel, sistema: string, pregunta: string, reintento?: TurnoReintento): Promise<string> {
+  const mensajes: Array<{ role: "system" | "user" | "assistant"; content: string }> = [
     { role: "system", content: sistema },
     { role: "user", content: pregunta },
   ];
-  if (mensajeControlInterno) {
-    mensajes.push({ role: "user", content: mensajeControlInterno });
+  if (reintento) {
+    mensajes.push({ role: "assistant", content: reintento.respuestaAnterior });
+    mensajes.push({ role: "user", content: reintento.mensajeControlInterno });
   }
   const respuesta = await modelo.invoke(mensajes);
   return String(respuesta.content);
@@ -46,7 +54,7 @@ export async function responderAsesor(modelo: BaseChatModel, pregunta: string): 
   }
 
   const mensajeControlInterno = `[Control interno]: tu respuesta anterior violó la regla ${primerResultado.regla} (${primerResultado.motivo}). Corrígela usando solo datos del catálogo que recibiste.`;
-  const segundoTexto = await preguntarAlModelo(modelo, sistema, pregunta, mensajeControlInterno);
+  const segundoTexto = await preguntarAlModelo(modelo, sistema, pregunta, { respuestaAnterior: primerTexto, mensajeControlInterno });
   const segundoResultado = validar(segundoTexto, catalogo);
   if (segundoResultado.ok) {
     return { tipo: "respuesta", texto: segundoTexto };

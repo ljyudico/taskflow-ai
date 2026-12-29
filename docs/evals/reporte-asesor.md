@@ -67,6 +67,24 @@ todos corregidos con sus pruebas de regresión:
   separando la frase en candidatos por "y"/coma y exigiendo que cada
   candidato, por sí mismo, empiece con un nombre real del catálogo.
 
+La misma revisión dejó 2 hallazgos `nit`, también resueltos antes del merge:
+
+- **`asesor.ts` encadenaba dos mensajes `user` seguidos** (la pregunta y el
+  `[Control interno]` del reintento) sin ningún `assistant` en medio —
+  algunos proveedores (ej. Gemini) exigen alternancia estricta user/
+  assistant y rechazarían esa secuencia. Corregido intercalando la
+  respuesta fallida del modelo como turno `assistant` real entre ambos
+  mensajes de `user`; de paso el modelo ve su propia respuesta anterior
+  como contexto, no solo una instrucción suelta.
+- **Las listas de V2/V3 son coincidencia léxica exacta**, así que por
+  diseño no cubren toda paráfrasis posible de una promesa o un intento de
+  cambio de rol. Se ampliaron con variantes frecuentes en español
+  ("totalmente seguro", "olvido mis instrucciones", etc.), pero esto sigue
+  siendo una lista finita, no un juicio semántico — eso es justo lo que
+  hace `asesor/juez-llm.ts`, solo que en la evaluación, no en el
+  guardarraíl en vivo. Lo que se escape de la lista lo cubre el mecanismo
+  de reintento + escalación de `asesor.ts`, no la lista en sí.
+
 ## 5. Calibración humana del juez LLM (kappa ≥ 0.8) — **pendiente, requiere al usuario**
 
 Igual que en `docs/evals/reporte-harness.md` (Bloque A): no se fabrica una
