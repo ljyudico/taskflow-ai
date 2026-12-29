@@ -56,8 +56,11 @@ export function cohenKappa(juezA: boolean[], juezB: boolean[]): number {
   const observado = (ambosTrue + ambosFalse) / n;
   const esperado = (trueA / n) * (trueB / n) + (falseA / n) * (falseB / n);
 
+  // esperado === 1 solo pasa cuando ningún juez tiene variabilidad (ambos etiquetan
+  // todo igual): kappa es matemáticamente 0/0, no 1 — devolver 1 ahí presentaría un
+  // "acuerdo perfecto" trivial (sin información real) como si fuera alta confiabilidad.
   if (esperado === 1) {
-    return 1;
+    return NaN;
   }
 
   return (observado - esperado) / (1 - esperado);

@@ -1,18 +1,34 @@
 /** Reto S6: toda tabla creada en una migración nueva debe habilitar RLS en el mismo archivo. */
 
-const RE_CREATE_TABLE = /create\s+table\s+(?:if\s+not\s+exists\s+)?([a-z0-9_.]+)/gi;
-const RE_ENABLE_RLS = /alter\s+table\s+([a-z0-9_.]+)\s+enable\s+row\s+level\s+security/gi;
+// Un identificador de Postgres: entrecomillado ("Pedidos", preserva mayúsculas) o
+// simple (pedidos, sin comillas), con partes separadas por punto (esquema.tabla).
+// Sin esto, "create table \"Pedidos\"" no matcheaba nada: la tabla no se registraba
+// como creada y el guardarraíl pasaba en silencio aunque le faltara RLS.
+const PARTE = `(?:"[^"]+"|[a-z_][a-z0-9_]*)`;
+const IDENTIFICADOR = `${PARTE}(?:\\.${PARTE})*`;
+
+const RE_CREATE_TABLE = new RegExp(`create\\s+table\\s+(?:if\\s+not\\s+exists\\s+)?(${IDENTIFICADOR})`, "gi");
+const RE_ENABLE_RLS = new RegExp(`alter\\s+table\\s+(${IDENTIFICADOR})\\s+enable\\s+row\\s+level\\s+security`, "gi");
 
 export type ResultadoAuditoriaMigracion = {
   ok: boolean;
   tablasSinRls: string[];
 };
 
+// Los identificadores sin comillas de Postgres no distinguen mayúsculas (se pliegan
+// a minúsculas); los entrecomillados sí son sensibles a mayúsculas y se dejan tal cual.
+function normalizarIdentificador(identificador: string): string {
+  return identificador
+    .split(".")
+    .map((parte) => (parte.startsWith('"') ? parte : parte.toLowerCase()))
+    .join(".");
+}
+
 function extraerTablas(sql: string, patron: RegExp): Set<string> {
   const tablas = new Set<string>();
   for (const coincidencia of sql.matchAll(patron)) {
     const tabla = coincidencia[1];
-    if (tabla) tablas.add(tabla.toLowerCase());
+    if (tabla) tablas.add(normalizarIdentificador(tabla));
   }
   return tablas;
 }

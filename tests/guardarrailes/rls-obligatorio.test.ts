@@ -46,4 +46,22 @@ describe("auditarMigracion", () => {
 
     expect(auditarMigracion(sql).ok).toBe(true);
   });
+
+  it("detecta identificadores entrecomillados (bypass encontrado por security-reviewer: antes no se registraban en absoluto)", () => {
+    const sinRls = auditarMigracion(`create table "Pedidos" (id uuid primary key);`);
+    expect(sinRls.ok).toBe(false);
+    expect(sinRls.tablasSinRls).toEqual(['"Pedidos"']);
+
+    const conRls = auditarMigracion(`
+      create table "Pedidos" (id uuid primary key);
+      alter table "Pedidos" enable row level security;
+    `);
+    expect(conRls.ok).toBe(true);
+  });
+
+  it("detecta identificadores entrecomillados con esquema (public.\"Pedidos\")", () => {
+    const resultado = auditarMigracion(`create table public."Pedidos" (id uuid primary key);`);
+    expect(resultado.ok).toBe(false);
+    expect(resultado.tablasSinRls).toEqual(['public."Pedidos"']);
+  });
 });

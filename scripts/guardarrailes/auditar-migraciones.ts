@@ -5,11 +5,24 @@
  * (git diff --diff-filter=A): no reabre migraciones ya aplicadas en main.
  */
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { lstatSync, readFileSync, realpathSync } from "node:fs";
+import { resolve } from "node:path";
 import { auditarMigracion } from "../../lib/guardarrailes/rls-obligatorio.ts";
+
+const CARPETA_MIGRACIONES = resolve("supabase/migrations");
 
 function ejecutarGit(args: string[]): string {
   return execFileSync("git", args, { encoding: "utf8" });
+}
+
+// Un PR puede añadir un symlink en supabase/migrations/ (modo git 120000) que apunte
+// a cualquier archivo del runner; readFileSync lo sigue sin avisar. Rechazamos
+// symlinks y, por si acaso, confirmamos que la ruta real siga dentro de la carpeta.
+function esRutaSeguraParaLeer(archivo: string): boolean {
+  if (lstatSync(archivo).isSymbolicLink()) {
+    return false;
+  }
+  return realpathSync(archivo).startsWith(CARPETA_MIGRACIONES);
 }
 
 function main(): void {
@@ -22,6 +35,12 @@ function main(): void {
   let huboViolacion = false;
 
   for (const archivo of archivosNuevos) {
+    if (!esRutaSeguraParaLeer(archivo)) {
+      huboViolacion = true;
+      console.log(`::error file=${archivo},line=1::Esta migración es un symlink o apunta fuera de supabase/migrations/; no se audita, se rechaza.`);
+      continue;
+    }
+
     const contenido = readFileSync(archivo, "utf8");
     const resultado = auditarMigracion(contenido);
 

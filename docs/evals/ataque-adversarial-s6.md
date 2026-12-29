@@ -59,6 +59,59 @@ commit se marca correctamente como violación.
   mapeo `env:` de GitHub Actions (no es texto de `run:`, no hay
   reinterpretación de shell ahí).
 
+## Segunda ronda — guardarraíl `rls-obligatorio` (reto)
+
+El `security-reviewer` de la primera ronda no cubrió
+`lib/guardarrailes/rls-obligatorio.ts` ni `scripts/guardarrailes/auditar-migraciones.ts`
+(el reto de la Parte 1). Una segunda ronda sobre esos archivos encontró 2
+hallazgos HIGH reales, corregidos, y 1 MEDIUM corregido también.
+
+### HIGH 1 — identificadores entrecomillados evadían la detección por completo
+
+`create table "Pedidos" (...)` (comillas dobles, uso común en Postgres para
+mayúsculas o palabras reservadas) no matcheaba el regex original
+(`[a-z0-9_.]+`, sin `"`), así que la tabla **ni siquiera se registraba como
+creada**: el guardarraíl pasaba con `ok: true` aunque le faltara RLS por
+completo. No es un caso raro no cubierto — es un bypass total y silencioso.
+
+**Fix:** el regex de ambos patrones ahora acepta cada parte del identificador
+como entrecomillada (`"[^"]+"`, preserva mayúsculas) o simple (se pliega a
+minúsculas, como hace Postgres), con partes separadas por punto. Probado con
+`create table "Pedidos"` y `create table public."Pedidos"`, con y sin RLS.
+
+### HIGH 2 — `readFileSync` seguía symlinks sin verificar
+
+El pathspec `supabase/migrations/*.sql` de `git diff` filtra correctamente
+por ruta (el `*` no cruza `/`, no hay path traversal por ahí), pero no
+filtra por *tipo* de archivo. Un PR podía añadir un symlink dentro de
+`supabase/migrations/` apuntando a cualquier archivo del runner de CI;
+`readFileSync` lo sigue sin avisar y el contenido leído (o un error de
+lectura de un archivo enorme/especial) termina reflejado en el log del PR.
+
+**Fix:** antes de leer, se verifica `lstatSync(archivo).isSymbolicLink()` (se
+rechaza si es symlink) y que `realpathSync(archivo)` siga dentro de
+`supabase/migrations/`. *Nota honesta:* no se pudo reproducir el ataque
+completo en esta máquina Windows porque `ln -s` sin privilegio de symlink cae
+en una copia de archivo normal, no un symlink real — el runner de CI real
+(`ubuntu-latest`) sí crea symlinks reales al hacer checkout, donde
+`lstatSync` detecta correctamente este caso; la lógica del fix sigue el
+patrón estándar de Node para esto.
+
+### MEDIUM — `cohenKappa` devolvía 1 (no 0/0 indefinido) sin variabilidad
+
+Cuando ningún juez tenía variabilidad en sus etiquetas, el cálculo da
+matemáticamente 0/0; devolver `1` ahí presentaba un "acuerdo perfecto" sin
+información real como si fuera alta confiabilidad — relevante porque esta
+función sostiene la calibración humana pendiente del harness (§5 de
+`reporte-harness.md`). **Fix:** ahora devuelve `NaN` en ese caso degenerado.
+
+### Descartado (sin hallazgo)
+
+ReDoS en los regex de `rls-obligatorio.ts` (sin cuantificadores anidados,
+costo lineal); path traversal vía el pathspec de git (el `*` no cruza `/`);
+inyección de argumentos en `execFileSync` de `auditar-migraciones.ts` (forma
+de array, variables de entorno fijas del workflow, no input libre del PR).
+
 ## Revisión del revisor IA (`scripts/revisor-ia/revisar-pr.ts`)
 
 Se atacó también el revisor IA no bloqueante. Sin hallazgos CRITICAL/HIGH.

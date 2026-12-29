@@ -45,6 +45,13 @@ describe("cohenKappa", () => {
     expect(kappa).toBeCloseTo(0, 5);
   });
 
+  it("da NaN (no definido) cuando ningún juez tiene variabilidad, en vez de 1 (security-reviewer: 'acuerdo perfecto' sería engañoso ahí)", () => {
+    const juezA = [true, true, true];
+    const juezB = [true, true, true];
+
+    expect(cohenKappa(juezA, juezB)).toBeNaN();
+  });
+
   it("rechaza listas de longitud distinta", () => {
     expect(() => cohenKappa([true], [true, false])).toThrow();
   });
