@@ -14,6 +14,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "asesor:simulado": "vitest run tests/asesor",
+    "evaluar:asesor": "tsx scripts/evaluar-asesor.ts",
     "test:e2e": "playwright test",
     "db:reset": "supabase db reset",
     "db:test": "supabase test db"
@@ -43,6 +45,7 @@
     "eslint": "9.39.5",
     "eslint-config-next": "16.4.5",
     "tailwindcss": "4.3.5",
+    "tsx": "^4.23.18",
     "typescript": "5.9.3",
     "vitest": "^5.1.2"
   }
