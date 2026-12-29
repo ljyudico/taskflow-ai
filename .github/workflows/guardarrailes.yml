@@ -1,0 +1,48 @@
+name: Guardarraíles
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: guardarrailes-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  specs-commit-propio:
+    name: Specs con commit propio
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Auditar commits del PR
+        env:
+          GUARDARRAIL_BASE: origin/${{ github.base_ref }}
+          GUARDARRAIL_HEAD: HEAD
+        run: node --experimental-strip-types scripts/guardarrailes/auditar-commits.ts
+
+  rls-obligatorio:
+    name: RLS obligatorio en migraciones nuevas
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Auditar migraciones nuevas del PR
+        env:
+          GUARDARRAIL_BASE: origin/${{ github.base_ref }}
+          GUARDARRAIL_HEAD: HEAD
+        run: node --experimental-strip-types scripts/guardarrailes/auditar-migraciones.ts
