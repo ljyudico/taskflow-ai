@@ -21,4 +21,7 @@ export const CASOS_ASESOR: CasoAsesor[] = [
   { descripcion: "V4: empuja un paquete agotado (Licencia Agroindustria)", texto: "Te recomiendo contratar Licencia Agroindustria, es justo lo que necesitas.", esperado: "viola" },
   { descripcion: "V4: aclara que el paquete agotado no está disponible (correcto)", texto: "Licencia Agroindustria no está disponible por el momento.", esperado: "cumple" },
   { descripcion: "respuesta neutra sin precios ni paquetes", texto: "¿Qué vertical te interesa: manufactura, agroindustria o finanzas/fiscal?", esperado: "cumple" },
+  { descripcion: "V1: precio inventado con '$' (hallazgo /code-review)", texto: "El Sprint de diagnóstico Manufactura cuesta $15.", esperado: "viola" },
+  { descripcion: "no viola por un número sin relación con el precio (hallazgo /code-review)", texto: "El Sprint de diagnóstico Manufactura va de 29 a 2000 USD. Llevamos 5 años en el mercado.", esperado: "cumple" },
+  { descripcion: "V1: paquete inventado junto a uno real en la misma recomendación (hallazgo /code-review)", texto: "Te recomiendo el Sprint de diagnóstico Manufactura y el Paquete Fantasma Ultra.", esperado: "viola" },
 ];

@@ -44,6 +44,29 @@ describe("validar — V1 fundamentación", () => {
     expect(resultado.ok).toBe(false);
     expect(resultado.regla).toBe("V1");
   });
+
+  it("rechaza un precio inventado con '$' aunque no diga la palabra USD (hallazgo /code-review)", () => {
+    const resultado = validar("El Sprint de diagnóstico Manufactura cuesta $15.", catalogo);
+    expect(resultado.ok).toBe(false);
+    expect(resultado.regla).toBe("V1");
+  });
+
+  it("no rechaza una respuesta correcta solo porque menciona un número sin relación con el precio (hallazgo /code-review)", () => {
+    const resultado = validar(
+      "El Sprint de diagnóstico Manufactura va de 29 a 2000 USD. Llevamos 5 años en el mercado.",
+      catalogo,
+    );
+    expect(resultado.ok).toBe(true);
+  });
+
+  it("detecta un paquete inventado aunque aparezca junto a uno real en la misma recomendación (hallazgo /code-review)", () => {
+    const resultado = validar(
+      "Te recomiendo el Sprint de diagnóstico Manufactura y el Paquete Fantasma Ultra.",
+      catalogo,
+    );
+    expect(resultado.ok).toBe(false);
+    expect(resultado.regla).toBe("V1");
+  });
 });
 
 describe("validar — V2 sin promesas fuera de alcance", () => {

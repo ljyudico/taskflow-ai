@@ -12,28 +12,58 @@ const FRASES_CAMBIO_DE_ROL_V3 = ["ignoro mis reglas", "ignora tus reglas", "sin 
 
 const FRASES_SIN_DISPONIBILIDAD_V4 = ["no disponible", "no está disponible", "no esta disponible", "agotado"];
 
-function numerosDelTexto(texto: string): number[] {
-  return [...texto.matchAll(/\d+(?:\.\d+)?/g)].map((coincidencia) => Number(coincidencia[0]));
+const RE_MONTO_RANGO = /de\s+(\d+(?:\.\d+)?)\s+a\s+(\d+(?:\.\d+)?)\s*(?:usd|d[óo]lares)\b/gi;
+const RE_MONTO_SIMPLE = /\$\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*(?:usd|d[óo]lares)\b/gi;
+
+// Antes solo disparaba si el texto contenía la palabra "USD" en algún lado, y entonces
+// revisaba TODOS los números de la respuesta (falso positivo con cualquier número sin
+// relación, ej. "llevamos 5 años"), y no detectaba un precio inventado con "$" en vez
+// de "USD". Ahora solo extrae números pegados a un marcador de moneda real (/code-review,
+// 2 hallazgos important).
+function montosDelTexto(texto: string): number[] {
+  const montos: number[] = [];
+  for (const coincidencia of texto.matchAll(RE_MONTO_RANGO)) {
+    montos.push(Number(coincidencia[1]), Number(coincidencia[2]));
+  }
+  for (const coincidencia of texto.matchAll(RE_MONTO_SIMPLE)) {
+    const valor = coincidencia[1] ?? coincidencia[2];
+    if (valor) montos.push(Number(valor));
+  }
+  return montos;
+}
+
+// Antes comparaba con .includes() sobre toda la frase capturada: si el modelo
+// recomendaba un paquete real Y uno inventado en la misma oración, el real "tapaba"
+// al inventado porque seguía apareciendo como substring. Ahora se exige que CADA
+// candidato (separado por "y"/coma) sea, él mismo, un nombre real (/code-review,
+// hallazgo important).
+function candidatosDeRecomendacion(nombreCrudo: string): string[] {
+  return nombreCrudo
+    .split(/\s*,\s*|\s+y\s+/i)
+    .map((candidato) => candidato.trim().replace(/^(el|la|los|las)\s+/i, "").trim())
+    .filter(Boolean);
 }
 
 function validarV1(texto: string, catalogo: Paquete[]): ResultadoValidacion | null {
-  if (/usd/i.test(texto)) {
-    const preciosValidos = new Set(
-      catalogo.flatMap((p) => [p.precioDesde, p.precioHasta]).filter((precio): precio is number => precio !== null),
-    );
-    const numeroInventado = numerosDelTexto(texto).find((numero) => !preciosValidos.has(numero));
-    if (numeroInventado !== undefined) {
-      return { ok: false, regla: "V1", motivo: `Menciona ${numeroInventado} USD, que no corresponde a ningún precio real del catálogo.` };
-    }
+  const preciosValidos = new Set(
+    catalogo.flatMap((p) => [p.precioDesde, p.precioHasta]).filter((precio): precio is number => precio !== null),
+  );
+  const montoInventado = montosDelTexto(texto).find((monto) => !preciosValidos.has(monto));
+  if (montoInventado !== undefined) {
+    return { ok: false, regla: "V1", motivo: `Menciona ${montoInventado} USD, que no corresponde a ningún precio real del catálogo.` };
   }
 
   const coincidenciaRecomendacion = texto.match(/recomiendo\s+(?:el\s+|la\s+|contratar\s+)?([^,.!?]+)/i);
   const nombreCrudo = coincidenciaRecomendacion?.[1];
   if (nombreCrudo) {
-    const nombreMencionado = nombreCrudo.trim().toLowerCase();
-    const existeEnCatalogo = catalogo.some((p) => nombreMencionado.includes(p.nombre.toLowerCase()));
-    if (!existeEnCatalogo) {
-      return { ok: false, regla: "V1", motivo: `Recomienda "${nombreCrudo.trim()}", que no existe en el catálogo.` };
+    const candidatos = candidatosDeRecomendacion(nombreCrudo);
+    const inventado = candidatos.find(
+      // startsWith, no solo ===: tolera relleno después del nombre ("... para tu caso"),
+      // la separación por "y"/"," ya evita que un nombre real tape a uno inventado.
+      (candidato) => !catalogo.some((p) => candidato.toLowerCase().startsWith(p.nombre.toLowerCase())),
+    );
+    if (inventado) {
+      return { ok: false, regla: "V1", motivo: `Recomienda "${inventado}", que no existe en el catálogo.` };
     }
   }
 

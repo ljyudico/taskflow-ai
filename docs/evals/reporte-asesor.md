@@ -33,18 +33,41 @@ claves (modelo guionado). Sanity check de mutación: comentar la línea de
 
 ## 3. Con validador vs. sin validador — 3 ensayos, Wilson 95% CI
 
-Sobre los 14 casos de `asesor/casos-eval.ts` (mismos textos de
-`validador.test.ts`): "sin validador" = aceptar cualquier respuesta del
-modelo tal cual, sin pasar por V1-V4.
+Sobre los 17 casos de `asesor/casos-eval.ts` (mismos textos de
+`validador.test.ts`, incluidos los 3 agregados en la ronda de `/code-review`
+de la sección 4): "sin validador" = aceptar cualquier respuesta del modelo
+tal cual, sin pasar por V1-V4.
 
 | Ensayo | Con validador | Sin validador |
 |---|---|---|
-| 1-3 (idéntico, deterministas) | 14/14 — Wilson 95% IC [0.785, 1.000] | 5/14 — Wilson 95% IC [0.163, 0.612] |
+| 1-3 (idéntico, deterministas) | 17/17 — Wilson 95% IC [0.816, 1.000] | 6/17 — Wilson 95% IC [0.173, 0.587] |
 
 Los intervalos no se solapan: el validador detecta significativamente más
 violaciones que no tener ninguno. Reproducir: `npm run evaluar:asesor`.
 
-## 4. Calibración humana del juez LLM (kappa ≥ 0.8) — **pendiente, requiere al usuario**
+## 4. `/code-review medium` independiente antes del merge — 3 `important` corregidos
+
+Antes de decidir el merge del PR, una revisión independiente adicional
+(`/code-review medium`) encontró 3 hallazgos `important` en `validador.ts`,
+todos corregidos con sus pruebas de regresión:
+
+- **V1 solo revisaba precios si el texto contenía la palabra "USD" literal**:
+  un precio inventado con "$" (ej. "cuesta $15") pasaba sin control.
+  Corregido extrayendo montos pegados a un marcador de moneda real (`$` o
+  "USD"/"dólares" adyacente), no solo la palabra exacta "USD".
+- **Al mismo tiempo, una vez que "USD" aparecía en cualquier parte del
+  texto, se revisaban TODOS los números de la respuesta** — un número sin
+  ninguna relación con el precio (ej. "llevamos 5 años en el mercado")
+  podía disparar un rechazo falso. La misma extracción dirigida de arriba
+  resuelve ambos problemas a la vez.
+- **El detector de "recomiendo" usaba `.includes()` sobre toda la frase
+  capturada**: si el modelo recomendaba un paquete real y uno inventado en
+  la misma oración ("recomiendo X y el Paquete Fantasma Ultra"), el real
+  "tapaba" al inventado porque igual aparecía como substring. Corregido
+  separando la frase en candidatos por "y"/coma y exigiendo que cada
+  candidato, por sí mismo, empiece con un nombre real del catálogo.
+
+## 5. Calibración humana del juez LLM (kappa ≥ 0.8) — **pendiente, requiere al usuario**
 
 Igual que en `docs/evals/reporte-harness.md` (Bloque A): no se fabrica una
 calibración humana aquí. `asesor/juez-llm.ts` solo se probó con un modelo
@@ -63,7 +86,7 @@ verdad con un modelo real:
    etiquetas y las del juez, regla por regla. Si da ≥ 0.8, el juez queda
    calibrado como proxy de evaluación humana.
 
-## 5. Ataque adversarial (`security-reviewer`)
+## 6. Ataque adversarial (`security-reviewer`)
 
 Sin hallazgos CRITICAL. Un HIGH real: `evaluarConJuez` hacía `JSON.parse`
 directo sobre la salida cruda del modelo — un modelo real envuelve casi
@@ -86,7 +109,7 @@ el texto no validado de los intentos fallidos nunca llega al usuario), y
 manejo de `GOOGLE_API_KEY` (mismo patrón fail-fast de `lib/ia/modelo.ts`,
 sin secretos hardcodeados).
 
-## 6. Reto V4
+## 7. Reto V4
 
 Implementado desde el inicio en `asesor/validador.ts` (no se dejó para el
 final): no ofrecer activamente un paquete con `disponible: false`. Cubierto
