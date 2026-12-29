@@ -73,4 +73,17 @@ describe("auditarMigracion", () => {
 
     expect(auditarMigracion(sql)).toEqual({ ok: true, tablasSinRls: [] });
   });
+
+  it("ignora 'create table' dentro de comentarios SQL (/code-review hallazgo nit)", () => {
+    const sql = `
+      -- create table public.vieja (id uuid primary key);
+      /* alguna referencia histórica:
+         create table public.otra_vieja (id uuid primary key);
+      */
+      create table public.real (id uuid primary key);
+      alter table public.real enable row level security;
+    `;
+
+    expect(auditarMigracion(sql)).toEqual({ ok: true, tablasSinRls: [] });
+  });
 });

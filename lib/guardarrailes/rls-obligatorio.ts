@@ -36,9 +36,17 @@ function extraerTablas(sql: string, patron: RegExp): Set<string> {
   return tablas;
 }
 
+// Sin esto, un "create table" comentado (-- ... o /* ... */, ej. una migración vieja
+// dejada como referencia) se contaba como tabla creada de verdad: falso positivo que
+// exige RLS para una tabla que ni siquiera se crea (/code-review, hallazgo nit).
+function quitarComentariosSql(sql: string): string {
+  return sql.replace(/--[^\n]*/g, "").replace(/\/\*[\s\S]*?\*\//g, "");
+}
+
 export function auditarMigracion(contenidoSql: string): ResultadoAuditoriaMigracion {
-  const creadas = extraerTablas(contenidoSql, RE_CREATE_TABLE);
-  const conRls = extraerTablas(contenidoSql, RE_ENABLE_RLS);
+  const sql = quitarComentariosSql(contenidoSql);
+  const creadas = extraerTablas(sql, RE_CREATE_TABLE);
+  const conRls = extraerTablas(sql, RE_ENABLE_RLS);
 
   const tablasSinRls = [...creadas].filter((tabla) => !conRls.has(tabla)).sort();
 
