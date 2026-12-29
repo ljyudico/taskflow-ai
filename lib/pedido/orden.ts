@@ -2,6 +2,7 @@ import { z } from "zod";
 import { Vertical, Escalon } from "@/lib/catalogo/paquete";
 import { totalCarrito, type LineaCarrito } from "@/lib/carrito/carrito";
 import { CarritoVacioError, ContactoInvalidoError } from "@/lib/pedido/errores";
+import { EstadoOrden, determinarEstadoInicial } from "@/lib/pedido/aprobacion";
 
 export const DatosContacto = z.object({
   nombre: z.string().trim().min(2).max(120),
@@ -10,9 +11,9 @@ export const DatosContacto = z.object({
 });
 export type DatosContacto = z.infer<typeof DatosContacto>;
 
-// Único valor posible en esta historia; H-09 agrega el resto del ciclo de vida de la orden.
-export const EstadoOrden = z.literal("pendiente_contacto");
-export type EstadoOrden = z.infer<typeof EstadoOrden>;
+// v2 (spec H-03): reutiliza el enum completo del ciclo de vida de lib/pedido/aprobacion.ts
+// (H-09) en vez de un literal único — ver nota de versión en specs/H-03.md.
+export { EstadoOrden };
 
 export const ItemOrden = z.object({
   paqueteId: z.string().uuid(),
@@ -55,7 +56,7 @@ export function construirOrden(
     subtotal: linea.subtotal,
   }));
   return {
-    estado: "pendiente_contacto",
+    estado: determinarEstadoInicial(items),
     contacto: resultadoContacto.data,
     items,
     totalOrientativo: totalCarrito(lineas),

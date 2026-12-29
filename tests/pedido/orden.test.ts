@@ -125,4 +125,16 @@ describe("construirOrden", () => {
 
     expect(orden.totalOrientativo).toBe(250);
   });
+
+  it("nace en pendiente_aprobacion_humana si incluye un ítem de escalón licencia (H-03 v2, unifica EstadoOrden con H-09)", () => {
+    const licencia: LineaCarrito = {
+      paquete: crearPaquete({ escalon: "licencia", precioDesde: null, precioHasta: null }),
+      cantidad: 1,
+      subtotal: null,
+    };
+
+    const orden = construirOrden([licencia], contactoValido());
+
+    expect(orden.estado).toBe("pendiente_aprobacion_humana");
+  });
 });

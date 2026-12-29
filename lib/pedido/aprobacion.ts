@@ -2,9 +2,8 @@ import { z } from "zod";
 import type { ItemOrden } from "@/lib/pedido/orden";
 import { TransicionInvalidaError, FechaInvalidaError } from "@/lib/pedido/errores";
 
-// Ciclo de vida completo de la orden (H-09). Reemplaza al EstadoOrden de
-// lib/pedido/orden.ts (literal único "pendiente_contacto") el día que H-03 se
-// actualice para usar determinarEstadoInicial(); hasta entonces coexisten.
+// Ciclo de vida completo de la orden (H-09). Fuente única de verdad desde H-03 v2:
+// lib/pedido/orden.ts re-exporta este mismo EstadoOrden y usa determinarEstadoInicial().
 export const EstadoOrden = z.enum([
   "pendiente_contacto",
   "pendiente_aprobacion_humana",
