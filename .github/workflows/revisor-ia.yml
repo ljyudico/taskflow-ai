@@ -35,4 +35,13 @@ jobs:
           GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           GH_TOKEN: ${{ github.token }}
-        run: node --experimental-strip-types scripts/revisor-ia/revisar-pr.ts
+        # El script viene de la base, no del PR (ver checkout arriba). La primera vez
+        # que este workflow corre es en el propio PR que introduce el script: todavía
+        # no existe en la base. Se omite con un aviso en vez de fallar; en cualquier
+        # PR posterior ya existirá en main y correrá normalmente.
+        run: |
+          if [ -f scripts/revisor-ia/revisar-pr.ts ]; then
+            node --experimental-strip-types scripts/revisor-ia/revisar-pr.ts
+          else
+            echo "::notice::scripts/revisor-ia/revisar-pr.ts todavía no existe en la base (bootstrap de este PR); se omite."
+          fi

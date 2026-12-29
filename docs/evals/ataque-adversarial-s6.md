@@ -122,11 +122,21 @@ PR para exfiltrar `GOOGLE_API_KEY`/`GH_TOKEN` antes de que el workflow lo
 ejecute, porque `actions/checkout` por defecto trae el código del propio
 PR — una segunda revisión independiente (`/code-review`) lo marcó de nuevo
 como hallazgo `important`, así que "aceptarlo en un doc" no bastaba.
-**Corregido:** `guardarraíl/revisor-ia.yml` ahora hace `checkout` del commit
-base del PR (`github.event.pull_request.base.sha`), nunca del head — el
-script que corre siempre viene de `main`, nunca de la versión que trae el
-PR. El diff para revisar se sigue obteniendo completo vía `gh pr diff`
-(API), que no depende de tener el PR descargado en disco.
+**Corregido:** `revisor-ia.yml` ahora hace `checkout` del commit base del PR
+(`github.event.pull_request.base.sha`), nunca del head — el script que
+corre siempre viene de `main`, nunca de la versión que trae el PR. El diff
+para revisar se sigue obteniendo completo vía `gh pr diff` (API), que no
+depende de tener el PR descargado en disco.
+
+**Efecto secundario detectado al correr el CI real (no en la revisión en
+sí):** este fix rompió el propio check en este PR, porque es el PR que
+*introduce* `scripts/revisor-ia/revisar-pr.ts` por primera vez — al hacer
+checkout de la base (`main`, sin el script todavía), el workflow fallaba con
+`MODULE_NOT_FOUND`. Es un problema de arranque, no de seguridad: a partir de
+que este PR se mergee, todo PR posterior sí tendrá el script en su base y
+correrá normalmente, blindado contra la edición. Se agregó un chequeo
+`if [ -f ... ]` que omite el paso con un aviso en vez de fallar cuando el
+script todavía no existe en la base — solo afecta a este PR bootstrap.
 
 Dos LOW: diff truncado a 20k caracteres (impacto bajo, el revisor es solo
 asesorio) y fallos silenciosos del revisor — corregido cambiando el log de
