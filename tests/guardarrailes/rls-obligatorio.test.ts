@@ -1,0 +1,49 @@
+import { describe, expect, it } from "vitest";
+import { auditarMigracion } from "../../lib/guardarrailes/rls-obligatorio";
+
+describe("auditarMigracion", () => {
+  it("no viola cuando toda tabla creada tiene RLS habilitado en el mismo archivo", () => {
+    const sql = `
+      create table public.paquetes (id uuid primary key);
+      alter table public.paquetes enable row level security;
+    `;
+
+    expect(auditarMigracion(sql)).toEqual({ ok: true, tablasSinRls: [] });
+  });
+
+  it("viola cuando una tabla se crea sin habilitar RLS", () => {
+    const sql = `create table public.ordenes (id uuid primary key);`;
+
+    const resultado = auditarMigracion(sql);
+    expect(resultado.ok).toBe(false);
+    expect(resultado.tablasSinRls).toEqual(["public.ordenes"]);
+  });
+
+  it("reconoce 'create table if not exists'", () => {
+    const sql = `create table if not exists public.miembros (id uuid primary key);`;
+
+    expect(auditarMigracion(sql).tablasSinRls).toEqual(["public.miembros"]);
+  });
+
+  it("detecta solo la tabla que falta cuando hay varias en el mismo archivo", () => {
+    const sql = `
+      create table public.a (id uuid primary key);
+      create table public.b (id uuid primary key);
+      alter table public.a enable row level security;
+    `;
+
+    expect(auditarMigracion(sql).tablasSinRls).toEqual(["public.b"]);
+  });
+
+  it("no viola un archivo sin ningún create table (ej. solo una función SQL)", () => {
+    const sql = `create or replace function public.es_miembro() returns boolean as $$ select true $$ language sql;`;
+
+    expect(auditarMigracion(sql)).toEqual({ ok: true, tablasSinRls: [] });
+  });
+
+  it("es insensible a mayúsculas/minúsculas", () => {
+    const sql = `CREATE TABLE public.X (id uuid); ALTER TABLE public.x ENABLE ROW LEVEL SECURITY;`;
+
+    expect(auditarMigracion(sql).ok).toBe(true);
+  });
+});
