@@ -62,4 +62,18 @@ describe("POST /api/chat (C8)", () => {
     const efectos = JSON.parse(respuesta.headers.get("x-efectos") ?? "[]");
     expect(efectos).toEqual([{ tipo: "agregar_al_carrito", paqueteId, cantidad: 1 }]);
   });
+
+  it("corta con 429 tras demasiadas solicitudes de la misma conversación (hallazgo HIGH de security-reviewer)", async () => {
+    const conversacionId = crypto.randomUUID();
+    const modelo = fakeModel();
+    for (let i = 0; i < 10; i++) {
+      modelo.respond(new AIMessage("ok"));
+      await manejarChat(peticion({ conversacionId, texto: "hola" }), modelo);
+    }
+
+    modelo.respond(new AIMessage("ok"));
+    const respuesta = await manejarChat(peticion({ conversacionId, texto: "hola" }), modelo);
+
+    expect(respuesta.status).toBe(429);
+  });
 });

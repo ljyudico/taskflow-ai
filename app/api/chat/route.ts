@@ -1,17 +1,19 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import type { BaseChatModel } from "@langchain/core/language_models/chat_models";
-import { Carrito } from "@/lib/carrito/carrito";
+import { Carrito, ItemCarrito } from "@/lib/carrito/carrito";
 import type { ContextoAgente } from "@/lib/agente/contexto";
 import { ejecutarBucleAgente } from "@/lib/agente/bucle-manual";
+import { excedeLimite } from "@/lib/agente/limitador";
 import { modeloDesdeEntorno } from "@/lib/ia/modelo";
 
 const LONGITUD_MAXIMA = 300;
+const ITEMS_CARRITO_MAXIMOS = 50; // tope de negocio (hallazgo MEDIUM de security-reviewer)
 
 const PeticionChat = z.object({
-  conversacionId: z.string().min(1),
+  conversacionId: z.string().min(1).max(128),
   texto: z.string().trim().min(1).max(LONGITUD_MAXIMA),
-  carrito: Carrito.default({ items: [] }),
+  carrito: Carrito.extend({ items: z.array(ItemCarrito).max(ITEMS_CARRITO_MAXIMOS) }).default({ items: [] }),
 });
 
 /** Codifica el resultado del bucle como texto plano en pedazos, para una respuesta en streaming real (Regla 9). */
@@ -43,6 +45,10 @@ export async function manejarChat(req: Request, modelo: BaseChatModel): Promise<
       { error: peticion.error.issues.map((i) => i.message).join("; ") },
       { status: 400 },
     );
+  }
+
+  if (excedeLimite(peticion.data.conversacionId)) {
+    return NextResponse.json({ error: "Demasiadas solicitudes, esperá un momento." }, { status: 429 });
   }
 
   const contexto: ContextoAgente = {

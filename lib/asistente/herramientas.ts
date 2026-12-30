@@ -54,7 +54,9 @@ export function crearHerramientaBuscarProductos(_contexto: ContextoAgente) {
     {
       name: "buscar_productos",
       description: "Busca paquetes del catálogo por descripción en lenguaje natural (máx. 300 caracteres).",
-      schema: z.object({ texto: z.string() }),
+      // Mismo tope que validarConsulta, pero ya en el schema (defensa en profundidad: hallazgo
+      // MEDIUM de security-reviewer — el comentario del límite no alcanza, tiene que exigirlo código).
+      schema: z.object({ texto: z.string().max(300) }),
     },
   );
 }

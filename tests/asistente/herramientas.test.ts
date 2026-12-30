@@ -187,4 +187,13 @@ describe("crearHerramientaBuscarProductos (C7, C9)", () => {
     expect(resultado.ok).toBe(false);
     expect(fetchSimulado).not.toHaveBeenCalled();
   });
+
+  it("con un texto de más de 300 caracteres, el schema de la tool lo rechaza antes de ejecutarla (hallazgo MEDIUM de security-reviewer)", async () => {
+    const fetchSimulado = vi.fn();
+    vi.stubGlobal("fetch", fetchSimulado);
+    const herramienta = crearHerramientaBuscarProductos(contextoDePrueba());
+
+    await expect(herramienta.invoke({ texto: "a".repeat(301) })).rejects.toThrow();
+    expect(fetchSimulado).not.toHaveBeenCalled();
+  });
 });
