@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { obtenerCatalogo } from "@/lib/catalogo/repositorio";
+import { obtenerCatalogo, obtenerVentasAgregadas } from "@/lib/catalogo/repositorio";
 
 type FilaCruda = Record<string, unknown>;
 
@@ -75,5 +75,50 @@ describe("obtenerCatalogo", () => {
   it("lanza si una fila no cumple el schema Paquete (ej. un precio inconsistente llegó a la base)", async () => {
     const filaInvalida = filaValida({ escalon: "implementacion", precio_desde: 100 });
     await expect(obtenerCatalogo(clienteFalso({ data: [filaInvalida], error: null }))).rejects.toThrow();
+  });
+});
+
+function clienteFalsoVentas(resultado: { data: Record<string, unknown>[] | null; error: { message: string } | null }) {
+  return {
+    from() {
+      return {
+        select() {
+          return Promise.resolve(resultado);
+        },
+      };
+    },
+  } as never;
+}
+
+describe("obtenerVentasAgregadas", () => {
+  it("suma cantidad por paquete_id y ordena de mayor a menor (Regla 7, H-13)", async () => {
+    const paquete1 = "11111111-1111-4111-8111-111111111111";
+    const paquete2 = "22222222-2222-4222-8222-222222222222";
+    const ranking = await obtenerVentasAgregadas(
+      clienteFalsoVentas({
+        data: [
+          { paquete_id: paquete1, cantidad: 2 },
+          { paquete_id: paquete2, cantidad: 10 },
+          { paquete_id: paquete1, cantidad: 3 },
+        ],
+        error: null,
+      }),
+    );
+
+    expect(ranking).toEqual([
+      { paqueteId: paquete2, cantidadVendida: 10 },
+      { paqueteId: paquete1, cantidadVendida: 5 },
+    ]);
+  });
+
+  it("devuelve una lista vacía si no hay órdenes todavía, sin lanzar", async () => {
+    const ranking = await obtenerVentasAgregadas(clienteFalsoVentas({ data: [], error: null }));
+    expect(ranking).toEqual([]);
+  });
+
+  it("lanza un error genérico si Supabase devuelve un error, sin filtrar el detalle interno", async () => {
+    await expect(
+      obtenerVentasAgregadas(clienteFalsoVentas({ data: null, error: { message: "tabla no encontrada" } })),
+    ).rejects.toThrow("No se pudo leer las ventas agregadas");
   });
 });
