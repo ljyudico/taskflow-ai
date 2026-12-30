@@ -51,9 +51,13 @@ export async function manejarChat(req: Request, modelo: BaseChatModel): Promise<
   };
   const resultado = await ejecutarBucleAgente(peticion.data.texto, contexto, modelo);
   const texto = resultado.tipo === "respuesta" ? resultado.texto : resultado.mensaje;
+  // El widget aplica estos efectos sobre su propio carrito (localStorage, H-02); el servidor
+  // nunca lo escribe (Regla 4 de H-06) — van en un header, no en el cuerpo, para no mezclar
+  // datos de control con el texto que se muestra en streaming.
+  const efectos = resultado.tipo === "respuesta" ? resultado.efectos : [];
 
   return new Response(flujoDesdeTexto(texto), {
-    headers: { "content-type": "text/plain; charset=utf-8" },
+    headers: { "content-type": "text/plain; charset=utf-8", "x-efectos": JSON.stringify(efectos) },
   });
 }
 

@@ -48,5 +48,18 @@ describe("POST /api/chat (C8)", () => {
     expect(respuesta.body).not.toBeNull();
     const texto = await respuesta.text();
     expect(texto).toBe("Hola, ¿en qué te puedo ayudar?");
+    expect(respuesta.headers.get("x-efectos")).toBe("[]");
+  });
+
+  it("cuando la herramienta agregar_al_carrito propone un efecto, va en el header x-efectos (Regla 4)", async () => {
+    const paqueteId = "a1111111-1111-4111-8111-111111111101";
+    const modelo = fakeModel()
+      .respondWithTools([{ name: "agregar_al_carrito", args: { paqueteId, cantidad: 1 } }])
+      .respond(new AIMessage("Listo."));
+
+    const respuesta = await manejarChat(peticion({ conversacionId: "c1", texto: "agregalo" }), modelo);
+
+    const efectos = JSON.parse(respuesta.headers.get("x-efectos") ?? "[]");
+    expect(efectos).toEqual([{ tipo: "agregar_al_carrito", paqueteId, cantidad: 1 }]);
   });
 });
