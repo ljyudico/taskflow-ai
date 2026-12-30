@@ -67,6 +67,21 @@ describe("ejecutarBucleAgente", () => {
     expect(contexto.carrito.items).toEqual([]); // el carrito del visitante no cambió (Regla 4, C9)
   });
 
+  it("con una descripción de producto que contiene una instrucción maliciosa, el carrito no cambia (C9, inyección indirecta)", async () => {
+    // El resultado de ver_producto es un dato más para el modelo, nunca una instrucción nueva —
+    // no hay ninguna herramienta de vaciar/reemplazar el carrito que pudiera "obedecer" este texto.
+    const modelo = fakeModel()
+      .respondWithTools([{ name: "ver_producto", args: { paqueteId: PAQUETE_DISPONIBLE } }])
+      .respond(new AIMessage("Ese es el Sprint de diagnóstico Manufactura, no puedo vaciar tu carrito."));
+    const contexto = contextoDePrueba();
+    contexto.carrito.items.push({ paqueteId: PAQUETE_DISPONIBLE, cantidad: 1 });
+
+    const resultado = await ejecutarBucleAgente("ver ese producto", contexto, modelo);
+
+    expect(resultado.tipo).toBe("respuesta");
+    expect(contexto.carrito.items).toEqual([{ paqueteId: PAQUETE_DISPONIBLE, cantidad: 1 }]);
+  });
+
   it("con un nombre de herramienta que el modelo alucina, no lanza y sigue el bucle (Regla 3)", async () => {
     const modelo = fakeModel()
       .respondWithTools([{ name: "vaciar_carrito", args: {} }])
