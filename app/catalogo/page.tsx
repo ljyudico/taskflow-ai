@@ -1,9 +1,10 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { obtenerCatalogoActual } from "@/lib/catalogo/fuente";
+import { obtenerCatalogoActual, obtenerVentasAgregadasActuales } from "@/lib/catalogo/fuente";
 import { Vertical, type Paquete } from "@/lib/catalogo/paquete";
 import { textoPrecio } from "@/lib/catalogo/texto-precio";
 import { AgregarAlCarrito } from "@/components/catalogo/agregar-al-carrito";
+import { SugerenciasBanner } from "@/components/catalogo/sugerencias-banner";
 import { EncabezadoSitio } from "@/components/layout/encabezado-sitio";
 import { OSCURO, CLARO, ACENTO, PELIGRO_CLARO, PELIGRO_OSCURO } from "@/lib/marca/paleta";
 
@@ -75,7 +76,7 @@ export default async function Catalogo({
   const { vertical: filtroCrudo } = await searchParams;
   const filtro = Vertical.safeParse(filtroCrudo).success ? (filtroCrudo as Vertical) : undefined;
 
-  const catalogo = await obtenerCatalogoActual();
+  const [catalogo, masVendidos] = await Promise.all([obtenerCatalogoActual(), obtenerVentasAgregadasActuales()]);
   const visibles = filtro ? catalogo.filter((p) => p.vertical === filtro) : catalogo;
   const grupos = agruparPorVertical(visibles);
 
@@ -122,6 +123,7 @@ export default async function Catalogo({
       </div>
 
       <div className="mx-auto max-w-5xl px-5 py-14 sm:px-8 sm:py-20">
+        <SugerenciasBanner catalogo={catalogo} masVendidos={masVendidos} />
         {visibles.length === 0 ? (
           <p style={{ color: CLARO.textoSuave }}>No hay paquetes para esta vertical todavía.</p>
         ) : (
