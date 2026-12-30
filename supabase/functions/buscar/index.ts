@@ -12,31 +12,16 @@ import {
   filtrarPorUmbral,
   priorizarResultados,
   formatearResultadosBusqueda,
+  detectarVerticalMencionada,
   type ResultadoBusqueda,
 } from "@/lib/busqueda/catalogo-semantico.ts";
-import type { Paquete, Vertical } from "@/lib/catalogo/paquete.ts";
+import type { Paquete } from "@/lib/catalogo/paquete.ts";
 
 const LONGITUD_MAXIMA = 300;
 
 declare const Supabase: {
   ai: { Session: new (modelo: string) => { run(texto: string, opciones?: Record<string, unknown>): Promise<number[]> } };
 };
-
-const PALABRAS_POR_VERTICAL: Record<Vertical, string[]> = {
-  manufactura: ["manufactura", "planta", "mantenimiento", "producción"],
-  agroindustria: ["agro", "agroindustria", "cosecha", "exportación", "campo"],
-  finanzas_fiscal: ["finanza", "fiscal", "factura", "impuesto", "contab"],
-};
-
-function detectarVerticalMencionada(texto: string): Vertical | undefined {
-  const normalizado = texto.toLowerCase();
-  for (const [vertical, palabras] of Object.entries(PALABRAS_POR_VERTICAL) as [Vertical, string[]][]) {
-    if (palabras.some((palabra) => normalizado.includes(palabra))) {
-      return vertical;
-    }
-  }
-  return undefined;
-}
 
 type FilaBusqueda = Omit<Paquete, "precioDesde" | "precioHasta"> & {
   precio_desde: string | number | null;

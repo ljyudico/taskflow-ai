@@ -3,6 +3,7 @@ import {
   priorizarResultados,
   formatearResultadosBusqueda,
   filtrarPorUmbral,
+  detectarVerticalMencionada,
   UMBRAL_SIMILITUD,
   type ResultadoBusqueda,
 } from "@/lib/busqueda/catalogo-semantico";
@@ -152,5 +153,27 @@ describe("formatearResultadosBusqueda", () => {
     if (resultado.tipo === "sin_resultados") {
       expect(resultado.mensaje.length).toBeGreaterThan(0);
     }
+  });
+});
+
+describe("detectarVerticalMencionada", () => {
+  it("detecta manufactura por una palabra clave en minúsculas", () => {
+    expect(detectarVerticalMencionada("necesito reducir fallas en mi planta")).toBe("manufactura");
+  });
+
+  it("no distingue mayúsculas/minúsculas", () => {
+    expect(detectarVerticalMencionada("MANTENIMIENTO predictivo en la línea")).toBe("manufactura");
+  });
+
+  it("detecta agroindustria por una palabra clave distinta", () => {
+    expect(detectarVerticalMencionada("trazabilidad de mi cosecha para exportación")).toBe("agroindustria");
+  });
+
+  it("detecta finanzas_fiscal por una palabra clave distinta", () => {
+    expect(detectarVerticalMencionada("riesgo de una auditoría fiscal")).toBe("finanzas_fiscal");
+  });
+
+  it("devuelve undefined si el texto no menciona ninguna vertical (caso 9 de la matriz, sin romper)", () => {
+    expect(detectarVerticalMencionada("asfdkj qwerty 12345")).toBeUndefined();
   });
 });
