@@ -27,6 +27,7 @@ Next.js 16 (App Router) · TypeScript estricto · Tailwind 4 + componentes de `c
 | No instalar dependencias sin preguntar | Pedir «instala X»: Claude pregunta o el permiso lo retiene |
 | Catálogo vende escalones de servicio, no stock físico | Ver `docs/PRD.md` § Alcance |
 | Cambios de esquema solo por migración, con RLS y `es_miembro()` | El PR incluye la migración y su prueba pgTAP |
+| El design system propio (`components/ui/`, `styles/tokens.css`) tiene precedencia sobre cualquier skill de diseño externa | Un cambio visual reusa o extiende `components/ui/`/`styles/tokens.css` antes de traer un patrón de otro lado |
 
 ## Estructura
 `app/` rutas · `components/ui/` design system · `lib/` lógica (sin React) · `supabase/` migraciones, seed y pruebas pgTAP · `specs/` specs · `docs/` PRD, backlog y ADR · `tests/` Vitest · `e2e/` Playwright.

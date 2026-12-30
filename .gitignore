@@ -28,3 +28,10 @@ supabase/.temp/
 
 # Claude Code: la configuración personal no se comparte
 .claude/settings.local.json
+# .vertical-activa es estado transitorio de sesión (qué vertical quedó "activa" en un
+# skill), no contenido del proyecto
+.claude/.vertical-activa
+
+# mcp/taskflow-assets: solo trae dist/ (build) y node_modules/ instalados, sin código
+# fuente propio todavía — no se commitean artefactos generados ni dependencias
+mcp/**/dist/
