@@ -7,8 +7,10 @@ import { agregarAlCarrito } from "@/lib/carrito/carrito";
 import { leerCarrito, guardarCarrito } from "@/lib/carrito/almacen";
 import { Boton } from "@/components/ui/boton";
 
-/** Agrega un paquete al carrito en localStorage (H-02) y lleva al carrito. */
-export function AgregarAlCarrito({ paquete }: { paquete: Paquete }) {
+/** Agrega un paquete al carrito en localStorage (H-02) y lleva al carrito.
+ * `className` permite ajustar el contraste del botón cuando la tarjeta que lo envuelve
+ * ya usa el color de acento como fondo (ver app/catalogo/page.tsx). */
+export function AgregarAlCarrito({ paquete, className }: { paquete: Paquete; className?: string }) {
   const router = useRouter();
   const [enviando, setEnviando] = useState(false);
 
@@ -20,7 +22,7 @@ export function AgregarAlCarrito({ paquete }: { paquete: Paquete }) {
   }
 
   return (
-    <Boton onClick={manejarClic} disabled={enviando || !paquete.disponible} aria-disabled={!paquete.disponible}>
+    <Boton className={className} onClick={manejarClic} disabled={enviando || !paquete.disponible} aria-disabled={!paquete.disponible}>
       Agregar al carrito
     </Boton>
   );
