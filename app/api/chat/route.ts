@@ -1,0 +1,62 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import type { BaseChatModel } from "@langchain/core/language_models/chat_models";
+import { Carrito } from "@/lib/carrito/carrito";
+import type { ContextoAgente } from "@/lib/agente/contexto";
+import { ejecutarBucleAgente } from "@/lib/agente/bucle-manual";
+import { modeloDesdeEntorno } from "@/lib/ia/modelo";
+
+const LONGITUD_MAXIMA = 300;
+
+const PeticionChat = z.object({
+  conversacionId: z.string().min(1),
+  texto: z.string().trim().min(1).max(LONGITUD_MAXIMA),
+  carrito: Carrito.default({ items: [] }),
+});
+
+/** Codifica el resultado del bucle como texto plano en pedazos, para una respuesta en streaming real (Regla 9). */
+function flujoDesdeTexto(texto: string): ReadableStream<Uint8Array> {
+  const codificador = new TextEncoder();
+  const PEDAZO = 40;
+  return new ReadableStream({
+    start(controlador) {
+      for (let i = 0; i < texto.length; i += PEDAZO) {
+        controlador.enqueue(codificador.encode(texto.slice(i, i + PEDAZO)));
+      }
+      controlador.close();
+    },
+  });
+}
+
+/** Separado de POST para poder inyectar un modelo de pruebas guionado (sin red) en tests/agente/. */
+export async function manejarChat(req: Request, modelo: BaseChatModel): Promise<Response> {
+  let cuerpo: unknown;
+  try {
+    cuerpo = await req.json();
+  } catch {
+    return NextResponse.json({ error: "El cuerpo debe ser JSON." }, { status: 400 });
+  }
+
+  const peticion = PeticionChat.safeParse(cuerpo);
+  if (!peticion.success) {
+    return NextResponse.json(
+      { error: peticion.error.issues.map((i) => i.message).join("; ") },
+      { status: 400 },
+    );
+  }
+
+  const contexto: ContextoAgente = {
+    conversacionId: peticion.data.conversacionId,
+    carrito: peticion.data.carrito,
+  };
+  const resultado = await ejecutarBucleAgente(peticion.data.texto, contexto, modelo);
+  const texto = resultado.tipo === "respuesta" ? resultado.texto : resultado.mensaje;
+
+  return new Response(flujoDesdeTexto(texto), {
+    headers: { "content-type": "text/plain; charset=utf-8" },
+  });
+}
+
+export async function POST(req: Request) {
+  return manejarChat(req, await modeloDesdeEntorno());
+}
