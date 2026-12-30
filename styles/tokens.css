@@ -1,11 +1,16 @@
-/* Tokens de diseño de TaskFlow AI. Cambia aquí la marca de tu tienda; los componentes no llevan colores sueltos. */
+/* Tokens de diseño de TaskFlow AI. Cambia aquí la marca de tu tienda; los componentes no llevan colores sueltos.
+   Marca real: AXIOMA AI (Manual de Identidad Visual) — Azul Eléctrico Profundo #002244,
+   Cian de Red Lógica #0055ff (acento), Gris Antracita #333333, Blanco Puro #ffffff.
+   Claro = fondo muy claro derivado del azul de marca (no blanco plano); oscuro = igual que
+   la otra app de la empresa (conductor-ui/assets/custom.css: fondo #002244 siempre).
+   --tf-peligro/--tf-exito no están definidos en el manual: se mantienen, no son de marca. */
 :root {
-  --tf-fondo: #f8fafc;
+  --tf-fondo: #f4f7fb;
   --tf-superficie: #ffffff;
-  --tf-borde: #e2e8f0;
-  --tf-texto: #0f172a;
-  --tf-texto-suave: #475569;
-  --tf-acento: #6d28d9;
+  --tf-borde: #dde3ec;
+  --tf-texto: #333333;
+  --tf-texto-suave: #5b6472;
+  --tf-acento: #0055ff;
   --tf-acento-texto: #ffffff;
   --tf-peligro: #b91c1c;
   --tf-exito: #047857;
@@ -14,13 +19,13 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --tf-fondo: #0b1220;
-    --tf-superficie: #111a2e;
-    --tf-borde: #23314d;
-    --tf-texto: #e2e8f0;
-    --tf-texto-suave: #94a3b8;
-    --tf-acento: #a78bfa;
-    --tf-acento-texto: #0b1220;
+    --tf-fondo: #002244;
+    --tf-superficie: #0a1628;
+    --tf-borde: #1a3050;
+    --tf-texto: #ffffff;
+    --tf-texto-suave: #8fa8c8;
+    --tf-acento: #0055ff;
+    --tf-acento-texto: #ffffff;
     --tf-peligro: #f87171;
     --tf-exito: #34d399;
   }

@@ -1,0 +1,101 @@
+[
+  {
+    "id": "a1111111-1111-4111-8111-111111111101",
+    "nombre": "Sprint de diagnóstico Manufactura",
+    "vertical": "manufactura",
+    "escalon": "sprint_diagnostico",
+    "descripcion": "Diagnóstico inicial de automatización en línea de producción, con hallazgos y plan de siguientes pasos.",
+    "precioDesde": 29,
+    "precioHasta": 2000,
+    "moneda": "USD",
+    "disponible": true
+  },
+  {
+    "id": "a1111111-1111-4111-8111-111111111102",
+    "nombre": "Implementación Manufactura",
+    "vertical": "manufactura",
+    "escalon": "implementacion",
+    "descripcion": "Despliegue del agente de diagnóstico de causa raíz en la línea de producción, a medida según alcance.",
+    "precioDesde": null,
+    "precioHasta": null,
+    "moneda": "USD",
+    "disponible": true
+  },
+  {
+    "id": "a1111111-1111-4111-8111-111111111103",
+    "nombre": "Licencia Manufactura",
+    "vertical": "manufactura",
+    "escalon": "licencia",
+    "descripcion": "Licencia anual de uso del agente ya implementado, con soporte y actualizaciones.",
+    "precioDesde": null,
+    "precioHasta": null,
+    "moneda": "USD",
+    "disponible": true
+  },
+  {
+    "id": "a1111111-1111-4111-8111-111111111104",
+    "nombre": "Sprint de diagnóstico Agroindustria",
+    "vertical": "agroindustria",
+    "escalon": "sprint_diagnostico",
+    "descripcion": "Diagnóstico inicial de validación de expedientes de exportación agroindustrial.",
+    "precioDesde": 39,
+    "precioHasta": 2500,
+    "moneda": "USD",
+    "disponible": true
+  },
+  {
+    "id": "a1111111-1111-4111-8111-111111111105",
+    "nombre": "Implementación Agroindustria",
+    "vertical": "agroindustria",
+    "escalon": "implementacion",
+    "descripcion": "Despliegue del agente de validación de expedientes de exportación, a medida según alcance.",
+    "precioDesde": null,
+    "precioHasta": null,
+    "moneda": "USD",
+    "disponible": true
+  },
+  {
+    "id": "a1111111-1111-4111-8111-111111111106",
+    "nombre": "Licencia Agroindustria",
+    "vertical": "agroindustria",
+    "escalon": "licencia",
+    "descripcion": "Licencia anual de uso del agente ya implementado, con soporte y actualizaciones.",
+    "precioDesde": null,
+    "precioHasta": null,
+    "moneda": "USD",
+    "disponible": false
+  },
+  {
+    "id": "a1111111-1111-4111-8111-111111111107",
+    "nombre": "Sprint de diagnóstico Finanzas/Fiscal",
+    "vertical": "finanzas_fiscal",
+    "escalon": "sprint_diagnostico",
+    "descripcion": "Diagnóstico inicial de conciliación fiscal y detección de anomalías.",
+    "precioDesde": 35,
+    "precioHasta": 950,
+    "moneda": "USD",
+    "disponible": true
+  },
+  {
+    "id": "a1111111-1111-4111-8111-111111111108",
+    "nombre": "Implementación Finanzas/Fiscal",
+    "vertical": "finanzas_fiscal",
+    "escalon": "implementacion",
+    "descripcion": "Despliegue del agente de conciliación fiscal, a medida según alcance.",
+    "precioDesde": null,
+    "precioHasta": null,
+    "moneda": "USD",
+    "disponible": true
+  },
+  {
+    "id": "a1111111-1111-4111-8111-111111111109",
+    "nombre": "Licencia Finanzas/Fiscal",
+    "vertical": "finanzas_fiscal",
+    "escalon": "licencia",
+    "descripcion": "Licencia anual de uso del agente ya implementado, con soporte y actualizaciones.",
+    "precioDesde": null,
+    "precioHasta": null,
+    "moneda": "USD",
+    "disponible": true
+  }
+]

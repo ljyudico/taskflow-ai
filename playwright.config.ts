@@ -7,9 +7,18 @@ const urlBase = process.env.E2E_URL ?? "http://localhost:3000";
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: true,
+  // "npm run dev" (Turbopack) compila cada ruta la primera vez que se visita; varios
+  // workers pidiendo rutas nuevas al mismo tiempo sobrecargan esa cola de compilación y
+  // producen timeouts que no son del código. Un solo worker evita esa contención.
+  workers: 1,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? "github" : "list",
   use: { baseURL: urlBase, trace: "on-first-retry" },
+  // Turbopack compila cada ruta —y cada Server Action, la primera vez que se invoca— al
+  // vuelo (dev); eso puede tardar más que los timeouts por defecto, sobre todo recién
+  // levantado el servidor.
+  expect: { timeout: 15_000 },
+  timeout: 60_000,
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: process.env.E2E_URL
     ? undefined

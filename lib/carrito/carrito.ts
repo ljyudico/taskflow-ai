@@ -4,7 +4,9 @@ import { PaqueteNoDisponibleError, PaqueteNoEncontradoError } from "@/lib/carrit
 
 export const ItemCarrito = z.object({
   paqueteId: z.string().uuid(),
-  cantidad: z.number().int().positive(),
+  // Tope de negocio (no hay caso real que pida más): evita overflow de numeric(10,2) al
+  // multiplicar por el precio y un subtotal/total absurdo (hallazgo HIGH de security-reviewer).
+  cantidad: z.number().int().positive().max(999),
 });
 export type ItemCarrito = z.infer<typeof ItemCarrito>;
 
