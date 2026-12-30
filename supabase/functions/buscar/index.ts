@@ -52,7 +52,11 @@ Deno.serve(async (req) => {
     throw error;
   }
 
-  const cliente = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  // Anon key, no service role (security-reviewer, MEDIUM): buscar_paquetes_semanticos es
+  // security invoker y paquetes ya tiene política pública de lectura para anon — no hace
+  // falta el bypass de RLS del service role, y usarlo igual sería un riesgo silencioso si
+  // el día de mañana se agrega una tabla/columna con RLS más restrictiva.
+  const cliente = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!);
   const modelo = new Supabase.ai.Session("gte-small");
   const embeddingConsulta = await modelo.run(consulta.texto, { mean_pool: true, normalize: true });
 
@@ -61,7 +65,10 @@ Deno.serve(async (req) => {
   });
 
   if (error) {
-    return Response.json({ error: `No se pudo buscar en el catálogo: ${error.message}` }, { status: 500 });
+    // No se devuelve error.message al cliente (security-reviewer, MEDIUM): puede filtrar
+    // nombres de tabla/columna o detalle de Postgres. Se loguea para diagnóstico interno.
+    console.error(`No se pudo buscar en el catálogo: ${error.message}`);
+    return Response.json({ error: "No se pudo buscar en el catálogo." }, { status: 500 });
   }
 
   const candidatos: ResultadoBusqueda[] = ((data ?? []) as FilaBusqueda[]).map((fila) => ({

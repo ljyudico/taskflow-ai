@@ -41,8 +41,19 @@ No se pudo correr contra el modelo real por la limitación de entorno de arriba.
 ## Cómo repetir esto en un entorno sin esta limitación
 
 ```bash
+supabase secrets set BACKFILL_SECRET=<token-propio-de-backfill>
 supabase functions deploy generar-embeddings
 supabase functions deploy buscar
-supabase functions invoke generar-embeddings
+curl -X POST "$PROJECT_URL/functions/v1/generar-embeddings" -H "x-backfill-secret: <token-propio-de-backfill>"
 curl -X POST "$PROJECT_URL/functions/v1/buscar" -H "Authorization: Bearer $ANON_KEY" -d '{"texto": "..."}'
 ```
+
+## `security-reviewer` sobre `buscar`/`generar-embeddings` — 3 hallazgos corregidos
+
+Revisión independiente antes de cerrar el bloque (código tocado: Edge Functions con entrada de usuario + llamada a DB, dispara el trigger obligatorio del proyecto). Veredicto: WARNING, no CRITICAL — nada bloqueaba el PR del banner (H-13, que no toca estos archivos), pero sí había 3 hallazgos reales de H-05 a corregir antes de cerrar:
+
+- **[HIGH] `generar-embeddings` sin control de autorización propio.** Con el `verify_jwt` por defecto de la plataforma, cualquiera con la anon key pública podía invocarlo repetidamente y generar costo de inferencia + escrituras en bucle con el cliente de servicio. **Corregido**: la función ahora exige un header `x-backfill-secret` que debe coincidir con un secreto propio (`BACKFILL_SECRET`, nunca la anon/service role key), devolviendo `401` si falta o no coincide.
+- **[MEDIUM] `buscar` usaba el cliente de servicio (service role) pudiendo haber usado la anon key.** `buscar_paquetes_semanticos` es `security invoker` y `paquetes` ya es de lectura pública para `anon`; el service role bypasea RLS incondicionalmente, un riesgo silencioso si en el futuro se agrega una tabla/columna con RLS más restrictiva y se reusa el mismo cliente. **Corregido**: `buscar/index.ts` ahora usa `SUPABASE_ANON_KEY`.
+- **[MEDIUM] Los mensajes de error de Postgres se devolvían completos al cliente** (`buscar` y `generar-embeddings`), pudiendo filtrar nombres de tabla/columna. **Corregido**: el detalle se loguea con `console.error` y la respuesta al cliente ahora es un mensaje genérico, mismo patrón que ya usa `lib/catalogo/repositorio.ts`.
+
+Confirmado sin hallazgo: no hay vector de inyección SQL (el texto del usuario nunca se concatena, solo se pasa como parámetro nombrado al RPC o como input al modelo), y la validación de entrada (`validarConsulta` + chequeo de 300 caracteres) cubre bien los casos límite de tipo (`null`, no-string, arrays). Quedan dos notas no bloqueantes, dependientes de configuración de plataforma y no de este código: límite de tamaño del body JSON y rate limiting por IP — ambos delegados al gateway de Supabase, se recomienda confirmarlos antes de producción.
