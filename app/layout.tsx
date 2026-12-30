@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
+import { AsistenteChat } from "@/components/asistente/chat-widget";
 import "./globals.css";
 
 // Tipografía de marca (manual AXIOMA AI, §5: "Arial, Helvetica o Inter"). next/font/google
@@ -18,7 +19,10 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     // falso mismatch de hidratación que no es un bug de la app (no oculta un mismatch real
     // de contenido, solo de atributos en este nodo).
     <html lang="es" className={inter.variable} suppressHydrationWarning>
-      <body className="min-h-dvh bg-fondo text-texto antialiased">{children}</body>
+      <body className="min-h-dvh bg-fondo text-texto antialiased">
+        {children}
+        <AsistenteChat />
+      </body>
     </html>
   );
 }
