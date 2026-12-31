@@ -15,11 +15,11 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     // suppressHydrationWarning: extensiones del navegador (Grammarly, LanguageTool, QuillBot...)
-    // inyectan atributos en <html> antes de que React hidrate; sin esto, Next.js marca un
-    // falso mismatch de hidratación que no es un bug de la app (no oculta un mismatch real
-    // de contenido, solo de atributos en este nodo).
+    // inyectan atributos en <html> y en <body> antes de que React hidrate; sin esto, Next.js
+    // marca un falso mismatch de hidratación que no es un bug de la app (no oculta un mismatch
+    // real de contenido, solo de atributos en estos dos nodos).
     <html lang="es" className={inter.variable} suppressHydrationWarning>
-      <body className="min-h-dvh bg-fondo text-texto antialiased">
+      <body className="min-h-dvh bg-fondo text-texto antialiased" suppressHydrationWarning>
         {children}
         <AsistenteChat />
       </body>
