@@ -28,4 +28,12 @@ describe("validarConsulta", () => {
   it("rechaza cuando falta el campo texto por completo (C4)", () => {
     expect(() => validarConsulta({})).toThrow(ConsultaInvalidaError);
   });
+
+  it("rechaza una consulta de más de 300 caracteres (hallazgo MEDIUM de security-reviewer)", () => {
+    expect(() => validarConsulta({ texto: "a".repeat(301) })).toThrow(ConsultaInvalidaError);
+  });
+
+  it("acepta una consulta de exactamente 300 caracteres, el máximo permitido", () => {
+    expect(validarConsulta({ texto: "a".repeat(300) })).toEqual({ texto: "a".repeat(300) });
+  });
 });

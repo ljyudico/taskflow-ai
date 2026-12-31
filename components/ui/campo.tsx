@@ -1,13 +1,14 @@
-import type { InputHTMLAttributes } from "react";
+import type { InputHTMLAttributes, Ref } from "react";
 import { cn } from "@/lib/utils";
 
 export interface CampoProps extends InputHTMLAttributes<HTMLInputElement> {
   etiqueta: string;
   error?: string;
+  ref?: Ref<HTMLInputElement>;
 }
 
 /** Input con label y mensaje de error del design system. Reúsalo antes de crear otro. */
-export function Campo({ etiqueta, error, id, className, ...props }: CampoProps) {
+export function Campo({ etiqueta, error, id, className, ref, ...props }: CampoProps) {
   const campoId = id ?? props.name;
   return (
     <div className="grid gap-1">
@@ -15,6 +16,7 @@ export function Campo({ etiqueta, error, id, className, ...props }: CampoProps) 
         {etiqueta}
       </label>
       <input
+        ref={ref}
         id={campoId}
         aria-invalid={Boolean(error)}
         aria-describedby={error ? `${campoId}-error` : undefined}

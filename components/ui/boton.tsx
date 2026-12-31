@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes } from "react";
+import type { ButtonHTMLAttributes, Ref } from "react";
 import { cn } from "@/lib/utils";
 
 type Variante = "primario" | "secundario" | "peligro";
@@ -11,12 +11,14 @@ const estilos: Record<Variante, string> = {
 
 export interface BotonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variante?: Variante;
+  ref?: Ref<HTMLButtonElement>;
 }
 
 /** Botón del design system. Reúsalo antes de crear otro. */
-export function Boton({ variante = "primario", className, type = "button", ...props }: BotonProps) {
+export function Boton({ variante = "primario", className, type = "button", ref, ...props }: BotonProps) {
   return (
     <button
+      ref={ref}
       type={type}
       className={cn(
         "inline-flex items-center justify-center gap-2 rounded-tarjeta px-4 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50",
