@@ -1,18 +1,22 @@
 import "server-only";
-import { initChatModel } from "langchain";
+import { ChatGoogleGenerativeAI } from "@langchain/google-genai";
+import { ChatOpenAI } from "@langchain/openai";
 import { parsearModelo, type ConfigModelo } from "./config-modelo";
 
 const OPENROUTER_URL = "https://openrouter.ai/api/v1";
 
-/** Crea el modelo de chat del producto con initChatModel. Solo en el servidor. */
+// Antes se usaba initChatModel (langchain), que resuelve el paquete del proveedor con un
+// import() dinámico basado en una clave de objeto. Turbopack no puede seguir ese import
+// ("Cannot find module as expression is too dynamic") y rompe en dev. Se importa cada
+// clase directo para que el bundler la vea como una dependencia estática normal.
 export async function crearModeloChat(config: ConfigModelo) {
   switch (config.proveedor) {
     case "google-genai":
-      return initChatModel(config.modelo, { modelProvider: "google-genai", apiKey: config.apiKey, temperature: 0 });
+      return new ChatGoogleGenerativeAI({ model: config.modelo, apiKey: config.apiKey, temperature: 0 });
     case "openrouter":
       // OpenRouter expone una API compatible con OpenAI: mismo paquete, otra URL base.
-      return initChatModel(config.modelo, {
-        modelProvider: "openai",
+      return new ChatOpenAI({
+        model: config.modelo,
         apiKey: config.apiKey,
         temperature: 0,
         configuration: { baseURL: OPENROUTER_URL },
