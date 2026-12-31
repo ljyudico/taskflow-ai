@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { AIMessage } from "@langchain/core/messages";
 import { fakeModel } from "@langchain/core/testing";
-import { ejecutarBucleAgente, TOPE_ITERACIONES } from "@/lib/agente/bucle-manual";
+import { ejecutarBucleAgente, TOPE_ITERACIONES, MENSAJE_FUERA_DE_ALCANCE } from "@/lib/agente/bucle-manual";
 import type { ContextoAgente } from "@/lib/agente/contexto";
 
 const PAQUETE_DISPONIBLE = "a1111111-1111-4111-8111-111111111101"; // Sprint de diagnóstico Manufactura, precioDesde 29
@@ -47,6 +47,14 @@ describe("ejecutarBucleAgente", () => {
     const resultado = await ejecutarBucleAgente("¿cuánto cuesta?", contextoDePrueba(), modelo);
 
     expect(resultado.tipo).toBe("tope_alcanzado");
+  });
+
+  it("con una respuesta que menciona una cifra sin haber llamado ninguna herramienta, usa el mensaje de fuera de alcance", async () => {
+    const modelo = fakeModel().respond(new AIMessage("Puedo ayudarte con 3 verticales distintas."));
+
+    const resultado = await ejecutarBucleAgente("qué tareas de ai me sirven para mi despacho contable", contextoDePrueba(), modelo);
+
+    expect(resultado).toEqual({ tipo: "tope_alcanzado", mensaje: MENSAJE_FUERA_DE_ALCANCE });
   });
 
   it(`con un modelo que siempre pide herramientas, corta exactamente en TOPE_ITERACIONES (C5)`, async () => {

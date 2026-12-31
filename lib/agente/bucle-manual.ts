@@ -23,12 +23,15 @@ export type ResultadoBucle =
 
 const MENSAJE_TOPE_ALCANZADO = "No pude completar tu solicitud. Probá reformular tu pregunta.";
 const MENSAJE_SIN_FUNDAMENTO = "No pude confirmar esa respuesta con datos reales del catálogo. Probá de nuevo.";
-// Cuando el modelo responde sin haber llamado a ninguna herramienta, la pregunta casi siempre
-// está fuera de alcance (no es sobre catálogo/carrito/pedido) y no sobre un dato del catálogo
-// que falló en confirmarse: el mensaje genérico de "datos reales del catálogo" confundía en ese
-// caso (sonaba a error cuando en realidad el visitante solo preguntó algo que no corresponde).
-const MENSAJE_FUERA_DE_ALCANCE =
-  "Solo puedo ayudarte con el catálogo, el carrito y los pedidos de AXIOMA AI. Preguntame, por ejemplo, qué paquetes tenemos para tu vertical.";
+// Cuando el modelo responde sin haber llamado a ninguna herramienta, casi siempre es porque la
+// pregunta está fuera de alcance (no es sobre catálogo/carrito/pedido): el mensaje genérico de
+// "datos reales del catálogo" confundía en ese caso (sonaba a error cuando el visitante solo
+// preguntó algo que no corresponde). No se afirma que la pregunta esté fuera de alcance de forma
+// tajante: C2 de H-06 contempla una respuesta en alcance (cumplimiento normativo) que tampoco
+// llama a ninguna herramienta, así que una cifra ahí también cae en esta rama sin que sea un
+// error del visitante.
+export const MENSAJE_FUERA_DE_ALCANCE =
+  "No pude confirmar esa respuesta con datos del catálogo. Si tu pregunta es sobre el catálogo, el carrito o los pedidos, probá reformularla.";
 
 // Fijo, nunca construido a partir del texto del visitante (hallazgo HIGH de security-reviewer:
 // sin esto, la única barrera contra una inyección directa era qué tool_calls decidiera emitir
