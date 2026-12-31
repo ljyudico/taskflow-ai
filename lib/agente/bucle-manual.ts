@@ -23,6 +23,15 @@ export type ResultadoBucle =
 
 const MENSAJE_TOPE_ALCANZADO = "No pude completar tu solicitud. Probá reformular tu pregunta.";
 const MENSAJE_SIN_FUNDAMENTO = "No pude confirmar esa respuesta con datos reales del catálogo. Probá de nuevo.";
+// Cuando el modelo responde sin haber llamado a ninguna herramienta, casi siempre es porque la
+// pregunta está fuera de alcance (no es sobre catálogo/carrito/pedido): el mensaje genérico de
+// "datos reales del catálogo" confundía en ese caso (sonaba a error cuando el visitante solo
+// preguntó algo que no corresponde). No se afirma que la pregunta esté fuera de alcance de forma
+// tajante: C2 de H-06 contempla una respuesta en alcance (cumplimiento normativo) que tampoco
+// llama a ninguna herramienta, así que una cifra ahí también cae en esta rama sin que sea un
+// error del visitante.
+export const MENSAJE_FUERA_DE_ALCANCE =
+  "No pude confirmar esa respuesta con datos del catálogo. Si tu pregunta es sobre el catálogo, el carrito o los pedidos, probá reformularla.";
 
 // Fijo, nunca construido a partir del texto del visitante (hallazgo HIGH de security-reviewer:
 // sin esto, la única barrera contra una inyección directa era qué tool_calls decidiera emitir
@@ -72,7 +81,8 @@ export async function ejecutarBucleAgente(
     if (!respuesta.tool_calls || respuesta.tool_calls.length === 0) {
       const texto = textoDe(respuesta);
       if (!respuestaFundamentada(texto, resultadosHerramientas)) {
-        return { tipo: "tope_alcanzado", mensaje: MENSAJE_SIN_FUNDAMENTO };
+        const mensaje = resultadosHerramientas.length === 0 ? MENSAJE_FUERA_DE_ALCANCE : MENSAJE_SIN_FUNDAMENTO;
+        return { tipo: "tope_alcanzado", mensaje };
       }
       return { tipo: "respuesta", texto, efectos };
     }
