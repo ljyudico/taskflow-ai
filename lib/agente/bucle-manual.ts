@@ -23,6 +23,12 @@ export type ResultadoBucle =
 
 const MENSAJE_TOPE_ALCANZADO = "No pude completar tu solicitud. Probá reformular tu pregunta.";
 const MENSAJE_SIN_FUNDAMENTO = "No pude confirmar esa respuesta con datos reales del catálogo. Probá de nuevo.";
+// Cuando el modelo responde sin haber llamado a ninguna herramienta, la pregunta casi siempre
+// está fuera de alcance (no es sobre catálogo/carrito/pedido) y no sobre un dato del catálogo
+// que falló en confirmarse: el mensaje genérico de "datos reales del catálogo" confundía en ese
+// caso (sonaba a error cuando en realidad el visitante solo preguntó algo que no corresponde).
+const MENSAJE_FUERA_DE_ALCANCE =
+  "Solo puedo ayudarte con el catálogo, el carrito y los pedidos de AXIOMA AI. Preguntame, por ejemplo, qué paquetes tenemos para tu vertical.";
 
 // Fijo, nunca construido a partir del texto del visitante (hallazgo HIGH de security-reviewer:
 // sin esto, la única barrera contra una inyección directa era qué tool_calls decidiera emitir
@@ -72,7 +78,8 @@ export async function ejecutarBucleAgente(
     if (!respuesta.tool_calls || respuesta.tool_calls.length === 0) {
       const texto = textoDe(respuesta);
       if (!respuestaFundamentada(texto, resultadosHerramientas)) {
-        return { tipo: "tope_alcanzado", mensaje: MENSAJE_SIN_FUNDAMENTO };
+        const mensaje = resultadosHerramientas.length === 0 ? MENSAJE_FUERA_DE_ALCANCE : MENSAJE_SIN_FUNDAMENTO;
+        return { tipo: "tope_alcanzado", mensaje };
       }
       return { tipo: "respuesta", texto, efectos };
     }
