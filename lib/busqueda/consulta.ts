@@ -1,5 +1,8 @@
 import { z } from "zod";
-import { ConsultaInvalidaError } from "@/lib/busqueda/errores";
+// La extensión .ts es necesaria para que supabase/functions/buscar/index.ts (Deno, sin
+// bundler) pueda reutilizar este módulo por import relativo; allowImportingTsExtensions
+// en tsconfig.json permite mantenerla también para el build de Next.js.
+import { ConsultaInvalidaError } from "@/lib/busqueda/errores.ts";
 
 export const ConsultaBusqueda = z.object({
   texto: z.string().trim().min(3, "Escribe al menos 3 caracteres para buscar"),

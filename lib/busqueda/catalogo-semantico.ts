@@ -5,6 +5,23 @@ export type ResultadoBusqueda = {
   similitud: number;
 };
 
+const PALABRAS_POR_VERTICAL: Record<Vertical, string[]> = {
+  manufactura: ["manufactura", "planta", "mantenimiento", "producción"],
+  agroindustria: ["agro", "agroindustria", "cosecha", "exportación", "campo"],
+  finanzas_fiscal: ["finanza", "fiscal", "factura", "impuesto", "contab"],
+};
+
+/** Detecta si el texto de la consulta menciona o implica una vertical (Regla 3 de H-05). */
+export function detectarVerticalMencionada(texto: string): Vertical | undefined {
+  const normalizado = texto.toLowerCase();
+  for (const [vertical, palabras] of Object.entries(PALABRAS_POR_VERTICAL) as [Vertical, string[]][]) {
+    if (palabras.some((palabra) => normalizado.includes(palabra))) {
+      return vertical;
+    }
+  }
+  return undefined;
+}
+
 /** Por debajo de esto, un paquete no se considera relevante (Regla 4 de H-05). Única fuente de verdad: quien llame a buscar_paquetes_semanticos debe reutilizar esta constante, no hardcodear el umbral. */
 export const UMBRAL_SIMILITUD = 0.5;
 
