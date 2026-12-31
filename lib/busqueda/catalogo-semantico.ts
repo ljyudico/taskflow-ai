@@ -1,4 +1,4 @@
-import type { Vertical, Paquete } from "@/lib/catalogo/paquete";
+import type { Vertical, Paquete } from "@/lib/catalogo/paquete.ts";
 
 export type ResultadoBusqueda = {
   paquete: Paquete;
